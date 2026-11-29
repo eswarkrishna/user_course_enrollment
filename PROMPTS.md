@@ -81,5 +81,5 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 > Based on your thoughts what will happen when "what happens when an ineligible learner reachesthe front of the queue."
 
 - **AI response / summary:** Pointed out that the earlier answer ("removed and keep position") is ambiguous: removed from the queue, or skipped while keeping their place. Proposed skip-and-retain as the default: when a seat opens, walk the queue in FIFO order, skip anyone who fails the prerequisite check at that moment (they stay in the queue at their original position), and promote the first eligible learner. Asked the user to confirm which reading they meant.
-- **Disposition:** Pending user confirmation.
-- **Verification:** None yet (design discussion only; nothing implemented).
+- **Disposition:** Rejected (my skip-and-retain proposal). The user chose **remove** instead: at promotion time, an ineligible waitlisted learner is removed from the waitlist (not skipped and kept), and the next learner in FIFO order is then checked. Clarification recorded after the user's reply; the AI summary above is left as originally written.
+- **Verification:** None yet (design decision only; nothing implemented). To be covered by a prerequisite-failure test at promotion time.
