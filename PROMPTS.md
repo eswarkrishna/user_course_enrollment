@@ -1,0 +1,219 @@
+# Prompt Log
+
+This file records every prompt the user has given for this project, verbatim, in order, with a timestamp (UTC) and a short note on what was done in response. It exists so the implementation can be traced back to the instructions that drove it.
+
+**Convention (append-only):** add new entries at the bottom with the next number. Never edit or delete earlier prompts; if a prior note needs correcting, add a clarification in a new entry's note.
+
+**Entry fields (from entry 7 onward, to satisfy the acceptance criterion on recording AI use):** each entry has the verbatim prompt, then:
+- **AI response / summary:** what the AI produced or proposed.
+- **Disposition:** accepted, edited, or rejected, with the reason.
+- **Verification:** how the resulting work was checked (tests run, manual check, review).
+
+Entries 1-6 were recorded before this format was adopted and keep their original `Done:` note.
+
+---
+
+## 1. 2026-11-29 17:06 UTC (project topic)
+
+> create a working project on the problem description thats going to be provided. All the required inputs will be given. Everything will be provided including boundary for the implementation
+
+**Done:** Project set up; waiting for the problem description and implementation boundaries.
+
+## 2. 2026-11-29 17:08 UTC
+
+> Record all prompts and maintain record for the same for the implementation of the project in an md file
+
+**Done:** Created this `PROMPTS.md`; future prompts will be appended here as implementation proceeds.
+
+## 3. 2026-11-29 17:10 UTC
+
+> I provided access to repo
+
+**Done:** Retried after GitHub write access was granted; created the working branch and pushed this file.
+
+## 4. 2026-11-29 17:12 UTC
+
+> Ask me questions for the below problem description "Implement enrollment, dropping, and FIFO waitlist promotion for one course offering in the provided starter
+> project. A learner may enroll only once. When the course is full, eligible learners join the waitlist. If a seat
+> opens, promote the earliest eligible learner. Use the starter's data model; if none is provided, a small service or
+> command-line prototype with an in-memory store is sufficient.
+> State the prerequisite and waitlist assumptions. In particular, define whether an ineligible learner is skipped or
+> remains waiting, and apply that policy consistently." Dont implement anything yet. Lets see how much is understood about the problem
+
+**Done:** Recorded the problem description. No implementation started; clarifying questions sent to the user.
+
+## 5. 2026-11-29 17:23 UTC
+
+> Here are the answers " 1. ineligible learner needs to be removed and keep position 2. We might come back on this question 3. yes correct. 4. Invalid requests and duplicate drops return clear results without corrupting enrollment, capacity, or waitlist
+> state. 5.Yes, but only for enrolled learners, and a waitlisted learner can't be "dropped". Dropping an enrolled learner frees their seat and promotes the earliest eligible waitlisted learner, all in one locked step. Anyone not enrolled, whether never enrolled or already dropped, gets NOT_ENROLLED and nothing changes. 6. there is no starter project. Build a small in memory command line service. But make sure you persist it in local file system for time being. Language is - NodeJs 7. Yes tests are needed I will share acceptance criteria 8. Seat opening shouldnt trigger promotion as of now." Let me know for further questions.
+
+**Done:** Recorded the answers to the clarifying questions. Still no implementation; follow-up questions pending.
+
+## 6. 2026-11-29 17:27 UTC
+
+> Answer 1 :- a 2 :- OK as a Placeholder 3:- yes 4. you can use default config and completed courses for time being as synthetic data 5. sure. Hope this answers your question
+
+**Done:** Recorded the answers to the follow-up questions. Still no implementation; waiting for the acceptance criteria.
+
+## 7. 2026-11-29 17:28 UTC
+
+> Here is the acceptance criteria :- "Enrollment succeeds when capacity remains and the learner satisfies the stated prerequisite rule.
+> 2. When full, an eligible learner joins the waitlist once; duplicate enrollment requests do not create duplicate
+> records.
+> 3. Dropping an enrolled learner opens a seat and promotes the earliest eligible waitlisted learner according to
+> the documented eligibility policy.
+> 4. An ineligible learner is not enrolled or promoted. The documented policy for skipping or retaining that
+> learner is applied consistently.
+> 5. Invalid requests and duplicate drops return clear results without corrupting enrollment, capacity, or waitlist
+> state.
+> 6. Tests cover available capacity, full capacity, duplicate requests, FIFO promotion, prerequisite failure, and
+> invalid or repeated drops. If the starter uses concurrent requests, preserve its transaction or locking pattern
+> and add a focused concurrency test where practical.
+> 7. Use AI for at least one engineering activity. Record the prompts used, relevant AI response or summary,
+> whether each suggestion was accepted, edited, or rejected, and how the resulting work was verified." . Let me know for further questions. Dont implement anything yet.
+
+- **AI response / summary:** Recorded the acceptance criteria; no implementation. Criterion 7 requires AI-use tracking, so this log now carries per-entry fields for it (see header).
+- **Disposition:** Accepted (format change to this log).
+- **Verification:** Header and entry reviewed by reading the file; nothing else to verify yet.
+
+## 8. 2026-11-29 17:30 UTC
+
+> Based on your thoughts what will happen when "what happens when an ineligible learner reachesthe front of the queue."
+
+- **AI response / summary:** Pointed out that the earlier answer ("removed and keep position") is ambiguous: removed from the queue, or skipped while keeping their place. Proposed skip-and-retain as the default: when a seat opens, walk the queue in FIFO order, skip anyone who fails the prerequisite check at that moment (they stay in the queue at their original position), and promote the first eligible learner. Asked the user to confirm which reading they meant.
+- **Disposition:** Rejected (my skip-and-retain proposal). The user chose **remove** instead: at promotion time, an ineligible waitlisted learner is removed from the waitlist (not skipped and kept), and the next learner in FIFO order is then checked. Clarification recorded after the user's reply; the AI summary above is left as originally written.
+- **Verification:** None yet (design decision only; nothing implemented). To be covered by a prerequisite-failure test at promotion time.
+
+## 9. 2026-11-29 17:32 UTC
+
+> yes this looks so far. Now start thinking like an architect and define the usecases and high level design and start documenting the same.
+
+- **User confirmation:** "yes this looks so far" confirms the **remove** policy from entry 8 (ineligible waitlisted learner is removed at promotion time).
+- **AI response / summary:** Wrote `docs/DESIGN.md`: policies and assumptions, use cases (enroll, drop, view status) with preconditions and result codes, data model, Node.js module layout (core service, file-backed store, file lock, CLI) with a mermaid diagram, the locked drop-and-promote flow as a sequence diagram, result codes, and a test plan mapped to acceptance criteria 1-7. No implementation code.
+- **Disposition:** Pending user review. One assumption flagged for confirmation: a learner who dropped or was removed may request enrollment again.
+- **Verification:** Cross-checked each design section against acceptance criteria 1-7 and the user's recorded answers (entries 5, 6, 8). Diagrams are mermaid text and have not been rendered yet.
+
+## 10. 2026-11-29 17:38 UTC
+
+> yes he can enroll again
+
+- **AI response / summary:** Marked design policy P6 as confirmed: a learner who dropped, or was removed from the waitlist at promotion, may request enrollment again as a new request. Removed the item from the design's open points and added a re-enrollment test to the test plan (AC 1).
+- **Disposition:** Accepted (user decision confirming the flagged assumption).
+- **Verification:** Re-read `docs/DESIGN.md` P6, open points and test plan after the edit.
+
+## 11. 2026-11-29 17:39 UTC
+
+> I am reviewing the design. No Implementation yet.
+
+- **AI response / summary:** No action; waiting for the user's design review. No implementation started.
+- **Disposition:** Not applicable (no AI suggestion made).
+- **Verification:** Not applicable.
+
+## 12. 2026-11-29 17:43 UTC
+
+> Here are the scope boundaries of this activity "Implement only one offering's enrollment, drop, and waitlist-promotion slice; do not build the full
+> registration product.
+> Do not add a frontend, course catalog, payments, identity integrations, multi-term registration,deployment, or a new database unless the starter project requires it.
+> Do not implement separate greenfi eld, brownfi eld, and ambiguous scenarios. Work in the supplied starter;otherwise use the minimal service or CLI fallback described above.
+> State the prerequisite and waitlist assumptions; do not build a confi gurable policy engine." As a project manager for this activity let me know for any questions.
+
+- **AI response / summary:** Checked `docs/DESIGN.md` against the boundaries. Found it already within scope (one offering, file persistence only, hard-coded policies). Made three small edits: removed the "admin" actor wording (implied a role model), stated that policies are hard-coded with no policy engine, and added an "Out of scope" section (design section 9).
+- **Disposition:** Accepted (scope boundaries applied to the design).
+- **Verification:** Re-read each design section against every boundary line; no implementation code exists to check.
+
+## 13. 2026-11-29 17:45 UTC
+
+> As a Product manager , Architect,  Project Manager review the overall design and let me know for any further questions
+
+- **AI response / summary:** Reviewed `docs/DESIGN.md` through product, architect, and project-manager lenses without changing it. Main findings: (1) "re-check at promotion" can never fail if learner data is read-only seed data, so learner data should be re-read on every operation so tests and demos can change eligibility; (2) stale-lock cleanup can race and needs a conservative rule; (3) `status` should also take the lock to avoid reading a file mid-rename (the user's path suggests Windows); (4) the concurrency test must use separate processes, since one Node process is single-threaded; (5) the order of checks in enroll needs to be fixed; (6) a corrupt or missing state file needs defined behavior. Proposed build order in small chunks and listed open questions with defaults.
+- **Disposition:** Pending user answers to the open questions; design not yet changed.
+- **Verification:** Review done by reading the design against the acceptance criteria and scope boundaries; nothing executable yet.
+
+## 14. 2026-11-29 17:50 UTC
+
+> update the design doc if need be
+
+- **AI response / summary:** Updated `docs/DESIGN.md` with the review's recommended defaults and the build order. Changes: learners file re-read on every operation (new policy P9); stale lock only after 30 seconds, otherwise `LOCK_TIMEOUT`; `status` takes the lock; concurrency test uses several CLI child processes; fixed enroll check order (ID, unknown learner, already enrolled, already waitlisted, prerequisite, capacity) with an ID format rule; state-file edge cases (missing file starts empty, corrupt file returns `STATE_CORRUPT` and is never overwritten, unique temp file names); Node 20 LTS with the built-in `node:test` runner; seed data of capacity 2, prerequisite `CS101`, about 6 learners; build order in six chunks.
+- **Disposition:** Accepted. The user asked for the design update after the review (entry 13), and the six recommended defaults, build order and test runner are confirmed. The Node version and seed data values remain the proposed defaults and can still be changed.
+- **Verification:** Re-read the updated design against acceptance criteria 1-7, the scope boundaries and the review findings. An attempt to syntax-check the mermaid diagrams in a headless browser was blocked by the environment, so the two diagrams are still unrendered; they use basic flowchart and sequence syntax.
+
+## 15. 2026-11-29 17:55 UTC
+
+> As a Delivery lead for this project divide the activity to understandable tasks and build specs around the same. We will use spec driven development for implementation.
+
+- **AI response / summary:** Split the work into six tasks following the design's build order and wrote one spec per task under `specs/` plus `specs/README.md` (index with dependencies, conventions, and acceptance-criteria coverage). Each spec has goal, scope and non-goals, interface and exact behaviors with result codes, tests to write first, files to touch, and a definition of done. Concrete choices made to remove ambiguity: seed offering `CS201` (capacity 2, prerequisite `CS101`) and six named learners (`erin` is the ineligible one); service takes injected store, lock, and clock; CLI uses `ENROLLMENT_DATA_DIR`, prints one JSON line, exit 0 or 1; lock file `state.json.lock` with token and 30-second stale rule. No implementation code.
+- **Disposition:** Pending user review.
+- **Verification:** Cross-checked each spec against `docs/DESIGN.md` (policies, check order, result codes, lock rules) and against acceptance criteria 1-7 using the coverage table in `specs/README.md`. Nothing executable yet.
+
+## 16. 2026-11-29 17:59 UTC
+
+> Also include a task where a support guy should be able to execute this project with very minimal health. Have sub tasks if needed.
+
+- **AI response / summary:** Read "very minimal health" as "very minimal help": a support person can run the project with little help from developers. Added `specs/07-support-runbook.md` with five sub-tasks: (a) plain-language messages for every result code and `--help`; (b) `npm run demo`, a 12-step self-checking walkthrough on a temp copy of the seed data; (c) `npm run smoke`, an install health check with fix hints; (d) `npm run reset`, a guarded state reset (dry run unless `--yes`, refuses if a fresh lock exists); (e) `docs/SUPPORT_RUNBOOK.md` with real example outputs, a result-code table, state-file reading guide, and troubleshooting for `LOCK_TIMEOUT` and `STATE_CORRUPT`. Updated `specs/README.md` (index, build order with 07 before 06, coverage table). Reset is a separate script, not a CLI command, so the service and the design's scope are unchanged.
+- **Disposition:** Edited my own reading of the prompt (typo interpreted) and pending user review.
+- **Verification:** Checked spec 07 against spec 04 (the only CLI output that is not JSON is `--help`, and no-args still returns JSON) and against the design's out-of-scope list. Nothing executable yet.
+
+## 17. 2026-11-29 18:02 UTC
+
+> List all tasks in a tasks.md file in proper order
+
+- **AI response / summary:** Created `tasks.md` at the repo root: Part A (planning and documentation, all done) and Part B (implementation tasks B1-B11 in build order, with 07a-07e as B6-B10 before the README task B11). Each task has an ID, title, spec link, dependencies, a status checkbox, and the acceptance criteria it covers. Added the parallel-work order and a project definition of done.
+- **Disposition:** Pending user review.
+- **Verification:** Checked that every spec section (01-07, including 07a-07e) appears exactly once, that dependencies match `specs/README.md`, and that every acceptance criterion 1-7 is covered by at least one task. Nothing executable yet.
+
+## 18. 2026-11-29 18:12 UTC (PR #1 review comment on `specs/05-concurrency-tests.md`)
+
+> Spec 05 requires parallel drops to promote FIFO waitlist entries, but two simultaneous drops may produce a different set of promoted learners than serial drops, depending on lock acquisition order.
+>
+> The implementation can remain correct as long as lock order determines FIFO promotion order. The spec should explicitly require:
+>
+> Lock acquisition, rather than process start order, determines interleaving.
+> Promotion always uses the current waitlist head after each seat opens.
+> Tests assert invariant preservation rather than a process-start-order mapping.
+
+- **AI response / summary:** Added an "Interleaving rules" section to spec 05 with the three requirements, and rewrote tests 3 and 4 to match. Test 3 now asserts the set of promoted learners equals the first two waitlist entries from before the drops, each promoted learner appears in exactly one result, and promoted learners keep their waitlist order in the final `enrolled` list; it no longer says which drop promoted whom. Test 4 adds that `seq` strictly increases along the waitlist. Note: with two seats opening, the promoted set is the same as serial drops (the first two entries); only which drop promoted whom depends on lock order, and the spec now says so.
+- **Disposition:** Accepted (the reviewer's three points adopted as written, with the added observation about the promoted set).
+- **Verification:** Re-read spec 05 against the review comment and the design's locked flow; nothing executable yet.
+
+## 19. 2026-11-29 18:13 UTC (PR #1 review comment, anchored on `specs/02-core-service.md` line 26 but about spec 03)
+
+> Spec 03 says wrong shapes must raise STATE_CORRUPT, but no validation rules are enumerated.
+>
+> Add explicit validation for:
+>
+> enrolled and waitlist arrays.
+> Required fields and unique learner IDs.
+> nextSeq being a positive integer.
+> Waitlist sequence values being positive and consistent.
+> Enrolled count never exceeding capacity.
+> loadState() should either validate all invariants or document the subset it validates.
+
+- **AI response / summary:** Added a "State validation rules" list to spec 03 and made `loadState` validate all of them (the second option the reviewer offered). Nine rules: plain object; `enrolled` and `waitlist` arrays; required fields and valid learner IDs on every entry; positive integer `nextSeq`; unique learner IDs within and across both lists; waitlist `seq` positive integers, strictly increasing, and below `nextSeq`; enrolled count not above the offering's capacity (read from `offering.json`). The error carries `path` and a `reason` naming the first rule broken. Replaced the single corrupt-file test with a table-driven test covering every rule, plus a valid-state test with gaps in `seq`. The comment's anchor is on spec 02 but its text is about spec 03, so I changed spec 03 and left spec 02 as is.
+- **Disposition:** Accepted (all five requested validations adopted; chose full validation over a documented subset because a half-checked state file could still corrupt later operations).
+- **Verification:** Checked each rule against the data model in `docs/DESIGN.md` and against what the service writes (promotion leaves `seq` gaps, which rule 7 allows); confirmed every rule has at least one failing-input test case. Nothing executable yet.
+
+## 20. 2026-11-29 18:15 UTC (PR #1 review comment, anchored on `specs/07-support-runbook.md` line 40, about the lock in spec 03)
+
+> Spec 03 proposes deleting a stale lock after checking its mtime. If the lock owner replaces the lock file before deletion, a new owner may lose the lock.
+>
+> Use an atomic stale-lock takeover strategy or keep an owner token and verify that both the inode/file contents still belong to the stale lock before deleting. This is especially important if Windows and Linux behavior differs.
+
+- **AI response / summary:** Rewrote the lock section of spec 03 with a safe takeover. On a stale lock, the process takes a snapshot (mtime and exact content), then acquires a short-lived guard file, re-reads the lock under the guard, and deletes it only if mtime and content still match the snapshot; then everyone competes again through the atomic `wx` create. Release deletes the lock only if it still holds the caller's own token. Deletes retry briefly on `EPERM`, `EBUSY`, `EACCES` for Windows. Stale guard files expire after 5 seconds. Stated limits are written down (operations must finish within the 30-second stale time; same machine, local disk). Added lock tests 13-17: a lock replaced during takeover survives, two simultaneous takeovers never overlap, stale and fresh guard behavior, no leftover files, and delete retry. `docs/DESIGN.md` section 6 and the test plan updated to match. I used a file-content and mtime comparison rather than inode comparison because inodes are not reliably available on Windows.
+- **Disposition:** Accepted (reviewer's second option, owner token plus verification before delete, adopted and strengthened with a guard so the check and delete cannot be interleaved by another takeover). The comment is anchored on spec 07 but is about spec 03, so spec 07 is unchanged.
+- **Verification:** Walked through the race the reviewer described (process A snapshots a stale lock, process B takes over and creates a new lock, process A tries to delete) and confirmed A's re-check under the guard sees different content and backs off. Checked that the release race only arises if an operation exceeds the stale time, which is documented. Nothing executable yet; tests 13 and 14 must pass 10 times in a row once implemented.
+
+## 21. 2026-11-29 18:20 UTC
+
+> update the PR description based on the changes done
+
+- **AI response / summary:** Rewrote the description and title of PR #1 so it reflects everything in the PR: `PROMPTS.md`, `docs/DESIGN.md`, `specs/` (01-07 with index), `tasks.md`, and the changes driven by review comments (spec 05 interleaving rules, spec 03 state-file validation and safe stale-lock takeover). It states that the PR is docs only with no implementation code, notes that the mermaid diagrams are not yet rendered and nothing is executable, and lists the next steps (build tasks B1-B11 in a separate PR). The two attribution lines at the top of the body are unchanged.
+- **Disposition:** Accepted (user request applied as asked).
+- **Verification:** Compared the new description with the files now on the branch and with the log entries 15-20, so every file and every review-driven change is mentioned once; confirmed the body starts with the two required attribution lines.
+
+## 22. 2026-11-29 18:22 UTC
+
+> Are all comments addressed. did you miss anything
+
+- **AI response / summary:** Audited PR #1: 3 review threads (4 inline comments counting my own earlier reply), 0 issue comments, 4 review submissions, all from the owner. Two threads (state-file validation, stale-lock takeover) had been fixed in the files but had no reply on the thread because GitHub refused replies while a review was pending; I posted both replies after the review was submitted and resolved all three threads. Looking for follow-on gaps, I found that spec 07 had not been updated for the new guard file: the reset script and smoke check ignored `state.json.lock.guard`, and the smoke check did not apply the new state validation rules. Fixed spec 07 (reset removes the guard file and refuses on a fresh lock or guard; smoke warns on a stale guard and on an invalid state file; runbook troubleshooting mentions both files; CLI adds the `reason` field for `STATE_CORRUPT`). My earlier reply on the state-validation thread cited the wrong commit; the validation rules landed in commit 0a64689 and were kept in 417792b.
+- **Disposition:** Accepted (audit applied; extra spec 07 fixes were not asked for by a reviewer but follow directly from the lock change).
+- **Verification:** Listed all review threads, comments, and reviews through the GitHub API and matched each to the commit that changed the spec; re-read spec 07 against specs 03 and 04 and the design after the edit. Nothing executable yet.
