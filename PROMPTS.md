@@ -83,3 +83,12 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 - **AI response / summary:** Pointed out that the earlier answer ("removed and keep position") is ambiguous: removed from the queue, or skipped while keeping their place. Proposed skip-and-retain as the default: when a seat opens, walk the queue in FIFO order, skip anyone who fails the prerequisite check at that moment (they stay in the queue at their original position), and promote the first eligible learner. Asked the user to confirm which reading they meant.
 - **Disposition:** Rejected (my skip-and-retain proposal). The user chose **remove** instead: at promotion time, an ineligible waitlisted learner is removed from the waitlist (not skipped and kept), and the next learner in FIFO order is then checked. Clarification recorded after the user's reply; the AI summary above is left as originally written.
 - **Verification:** None yet (design decision only; nothing implemented). To be covered by a prerequisite-failure test at promotion time.
+
+## 9. 2026-11-29 17:32 UTC
+
+> yes this looks so far. Now start thinking like an architect and define the usecases and high level design and start documenting the same.
+
+- **User confirmation:** "yes this looks so far" confirms the **remove** policy from entry 8 (ineligible waitlisted learner is removed at promotion time).
+- **AI response / summary:** Wrote `docs/DESIGN.md`: policies and assumptions, use cases (enroll, drop, view status) with preconditions and result codes, data model, Node.js module layout (core service, file-backed store, file lock, CLI) with a mermaid diagram, the locked drop-and-promote flow as a sequence diagram, result codes, and a test plan mapped to acceptance criteria 1-7. No implementation code.
+- **Disposition:** Pending user review. One assumption flagged for confirmation: a learner who dropped or was removed may request enrollment again.
+- **Verification:** Cross-checked each design section against acceptance criteria 1-7 and the user's recorded answers (entries 5, 6, 8). Diagrams are mermaid text and have not been rendered yet.
