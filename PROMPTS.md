@@ -120,3 +120,11 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 - **AI response / summary:** Checked `docs/DESIGN.md` against the boundaries. Found it already within scope (one offering, file persistence only, hard-coded policies). Made three small edits: removed the "admin" actor wording (implied a role model), stated that policies are hard-coded with no policy engine, and added an "Out of scope" section (design section 9).
 - **Disposition:** Accepted (scope boundaries applied to the design).
 - **Verification:** Re-read each design section against every boundary line; no implementation code exists to check.
+
+## 13. 2026-11-29 17:45 UTC
+
+> As a Product manager , Architect,  Project Manager review the overall design and let me know for any further questions
+
+- **AI response / summary:** Reviewed `docs/DESIGN.md` through product, architect, and project-manager lenses without changing it. Main findings: (1) "re-check at promotion" can never fail if learner data is read-only seed data, so learner data should be re-read on every operation so tests and demos can change eligibility; (2) stale-lock cleanup can race and needs a conservative rule; (3) `status` should also take the lock to avoid reading a file mid-rename (the user's path suggests Windows); (4) the concurrency test must use separate processes, since one Node process is single-threaded; (5) the order of checks in enroll needs to be fixed; (6) a corrupt or missing state file needs defined behavior. Proposed build order in small chunks and listed open questions with defaults.
+- **Disposition:** Pending user answers to the open questions; design not yet changed.
+- **Verification:** Review done by reading the design against the acceptance criteria and scope boundaries; nothing executable yet.
