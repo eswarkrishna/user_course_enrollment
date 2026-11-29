@@ -1,0 +1,13 @@
+{
+  "name": "course-enrollment",
+  "version": "0.1.0",
+  "description": "Enrollment, drop, and FIFO waitlist promotion for one course offering (Node.js CLI, file persistence).",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/cli.js"
+  }
+}

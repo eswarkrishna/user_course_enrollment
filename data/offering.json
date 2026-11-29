@@ -1,0 +1,5 @@
+{
+  "courseId": "CS201",
+  "capacity": 2,
+  "prerequisites": ["CS101"]
+}
