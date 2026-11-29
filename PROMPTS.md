@@ -92,3 +92,11 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 - **AI response / summary:** Wrote `docs/DESIGN.md`: policies and assumptions, use cases (enroll, drop, view status) with preconditions and result codes, data model, Node.js module layout (core service, file-backed store, file lock, CLI) with a mermaid diagram, the locked drop-and-promote flow as a sequence diagram, result codes, and a test plan mapped to acceptance criteria 1-7. No implementation code.
 - **Disposition:** Pending user review. One assumption flagged for confirmation: a learner who dropped or was removed may request enrollment again.
 - **Verification:** Cross-checked each design section against acceptance criteria 1-7 and the user's recorded answers (entries 5, 6, 8). Diagrams are mermaid text and have not been rendered yet.
+
+## 10. 2026-11-29 17:38 UTC
+
+> yes he can enroll again
+
+- **AI response / summary:** Marked design policy P6 as confirmed: a learner who dropped, or was removed from the waitlist at promotion, may request enrollment again as a new request. Removed the item from the design's open points and added a re-enrollment test to the test plan (AC 1).
+- **Disposition:** Accepted (user decision confirming the flagged assumption).
+- **Verification:** Re-read `docs/DESIGN.md` P6, open points and test plan after the edit.
