@@ -171,6 +171,23 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 > Promotion always uses the current waitlist head after each seat opens.
 > Tests assert invariant preservation rather than a process-start-order mapping.
 
-- **AI response / summary:** Added an "Interleaving rules" section to spec 05 with the three requirements, and rewrote tests 3 and 4 to match. Test 3 now asserts the set of promoted learners equals the first two waitlist entries from before the drops, each promoted learner appears in exactly one result, and promoted learners keep their waitlist order in the final `enrolled` list; it no longer says which drop promoted which learner. Test 4 adds that `seq` strictly increases along the waitlist. Note: with two seats opening, the promoted set is the same as serial drops (the first two entries); only which drop promoted whom depends on lock order, and the spec now says so.
+- **AI response / summary:** Added an "Interleaving rules" section to spec 05 with the three requirements, and rewrote tests 3 and 4 to match. Test 3 now asserts the set of promoted learners equals the first two waitlist entries from before the drops, each promoted learner appears in exactly one result, and promoted learners keep their waitlist order in the final `enrolled` list; it no longer says which drop promoted whom. Test 4 adds that `seq` strictly increases along the waitlist. Note: with two seats opening, the promoted set is the same as serial drops (the first two entries); only which drop promoted whom depends on lock order, and the spec now says so.
 - **Disposition:** Accepted (the reviewer's three points adopted as written, with the added observation about the promoted set).
 - **Verification:** Re-read spec 05 against the review comment and the design's locked flow; nothing executable yet.
+
+## 19. 2026-11-29 18:13 UTC (PR #1 review comment, anchored on `specs/02-core-service.md` line 26 but about spec 03)
+
+> Spec 03 says wrong shapes must raise STATE_CORRUPT, but no validation rules are enumerated.
+>
+> Add explicit validation for:
+>
+> enrolled and waitlist arrays.
+> Required fields and unique learner IDs.
+> nextSeq being a positive integer.
+> Waitlist sequence values being positive and consistent.
+> Enrolled count never exceeding capacity.
+> loadState() should either validate all invariants or document the subset it validates.
+
+- **AI response / summary:** Added a "State validation rules" list to spec 03 and made `loadState` validate all of them (the second option the reviewer offered). Nine rules: plain object; `enrolled` and `waitlist` arrays; required fields and valid learner IDs on every entry; positive integer `nextSeq`; unique learner IDs within and across both lists; waitlist `seq` positive integers, strictly increasing, and below `nextSeq`; enrolled count not above the offering's capacity (read from `offering.json`). The error carries `path` and a `reason` naming the first rule broken. Replaced the single corrupt-file test with a table-driven test covering every rule, plus a valid-state test with gaps in `seq`. The comment's anchor is on spec 02 but its text is about spec 03, so I changed spec 03 and left spec 02 as is.
+- **Disposition:** Accepted (all five requested validations adopted; chose full validation over a documented subset because a half-checked state file could still corrupt later operations).
+- **Verification:** Checked each rule against the data model in `docs/DESIGN.md` and against what the service writes (promotion leaves `seq` gaps, which rule 7 allows); confirmed every rule has at least one failing-input test case. Nothing executable yet.
