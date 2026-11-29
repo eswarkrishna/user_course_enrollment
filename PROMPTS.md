@@ -13,6 +13,35 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 
 ---
 
+## AI-use summary (acceptance criterion 7)
+
+AI (Claude) was used for every engineering activity below. Every prompt is logged verbatim in the entries after this section, with the AI response, whether it was accepted, edited or rejected, and how the result was verified.
+
+| Activity | Entries | Outcome | How verified |
+|----------|---------|---------|--------------|
+| Clarifying the problem and policies | 4-8, 10 | 1 AI proposal rejected (entry 8: skip-and-retain was replaced by the user's "remove" policy); the rest accepted | Policies re-read against the user's answers and the acceptance criteria |
+| Design, scope check and review | 9, 12-14 | Accepted; review findings applied to `docs/DESIGN.md` | Cross-checked against acceptance criteria 1-7 and scope boundaries |
+| Specs and task list | 15-17, 22 | Accepted; entry 16 edited (a typo was interpreted) | Spec-to-design and coverage-table checks |
+| Handling PR review comments | 18-20, 25-28, 30 | Accepted; reviewer points adopted, some strengthened (entries 19, 20, 28) | Re-read against each comment; CI on the PR |
+| Implementation B1-B9 (tests first) | 23-24, 27, 34-39 | Accepted; small deviations recorded in each entry | Tests seen failing first, then passing; typecheck; CI on Node 22.18.0 and 22.x, Linux and Windows |
+| Support runbook B10 and README B11 | 40-41 | Accepted | Every example pasted from real runs; README commands run; checks recorded in entry 41 |
+
+**Test result at the end of B10:** `npm test` 131 of 131 pass, `npm run typecheck` clean.
+
+## Acceptance criteria to tests
+
+| AC | Covered by |
+|----|-----------|
+| 1 Enroll when capacity remains and prerequisite met | `test/core.test.ts` tests 1, 2, 9; `test/cli.test.ts` tests 2 to 5, 6 |
+| 2 Full course: waitlist once, no duplicate records | `test/core.test.ts` tests 3, 4; `test/concurrency.test.ts` tests 1, 2 |
+| 3 Drop promotes the earliest eligible waitlisted learner | `test/core.test.ts` tests 5, 6, 17; `test/concurrency.test.ts` test 3; `test/demo.test.ts` test 4 |
+| 4 Ineligible learner not enrolled or promoted, policy applied consistently | `test/core.test.ts` tests 2, 7, 8, 18; `test/coreUnits.test.ts` (WaitlistPromoter cases); `test/demo.test.ts` test 4 (steps 10 and 11) |
+| 5 Invalid requests and duplicate drops give clear results, no corruption | `test/core.test.ts` tests 10, 11, 12, 13, 15, 16; `test/cli.test.ts` tests 7, 8, 10, 11; `test/support.test.ts`; `test/messages.test.ts`; `test/fileStore.test.ts` (32 corrupt-state cases) |
+| 6 Tests for capacity, full course, duplicates, FIFO, prerequisite failure, invalid and repeated drops; concurrency test | All of the above plus `test/concurrency.test.ts` (parallel child processes) and `test/fileLock.test.ts` |
+| 7 AI use recorded with disposition and verification | This file |
+
+---
+
 ## 1. 2026-11-29 17:06 UTC (project topic)
 
 > create a working project on the problem description thats going to be provided. All the required inputs will be given. Everything will be provided including boundary for the implementation
@@ -370,3 +399,21 @@ Entries 1-6 were recorded before this format was adopted and keep their original
   - Also added `demo`, `smoke` and `reset` scripts to `package.json`, added `scripts` to the TypeScript check, a shared test helper `test/helpers/script.ts`, and ticked B7, B8 and B9 in `tasks.md`.
 - **Disposition:** Accepted (written as specified). Edits: the tests are in `test/demo.test.ts`, `test/smoke.test.ts` and `test/reset.test.ts` instead of one `test/support.test.ts`, so each commit carries its own tests; a few extra tests beyond the spec (an unknown reset option, a recent lock is not a warning, smoke leaves the real state untouched); the stale-lock `WARN` does not delete anything (the next operation clears it). The runbook (B10) and the README (B11) are not part of this PR.
 - **Verification:** `npm test` on Node 22.23.5: 131 of 131 pass (17 new tests across the three files, plus the shared helper file that the runner also loads); `npm run typecheck` clean (now also covering `scripts/`); `npm run demo` ran all 12 steps and printed the finish line; `npm run smoke` printed seven `PASS` lines; before each script existed its tests failed (two or three tests passed only because they assert that something did not happen, which is trivially true when the script does not exist). CI on the PR covers Windows and Node 22.18.0.
+
+## 40. 2026-11-29 19:50 UTC
+
+> B10
+
+- **User confirmation:** "B10" approves starting build task B10 (support runbook, sub-task 07e of spec 07), after PR #8 (B7 to B9) was merged. Only B10 was started.
+- **AI response / summary:** Ran the merged tool in a temporary data folder and pasted the real outputs into `docs/SUPPORT_RUNBOOK.md`: help, status, enroll (enrolled, waitlisted, already waitlisted, prerequisite not met, unknown learner, invalid ID), drop (not enrolled, promoted, repeated drop), the state file with a waitlist, reset (dry run and `--yes`), `STATE_CORRUPT` (invalid JSON file), `LOCK_TIMEOUT` (planted lock file), `npm run smoke` and `npm run demo`. The runbook has the 11 sections of the spec. Ticked B10 in `tasks.md`. PR #9.
+- **Disposition:** Accepted (written as specified). Edits: the spec says 12 result codes, the code has 13 (`STATUS` counts), so the table lists 13; the link from the README waits for B11; temporary folder paths in the examples are shown as `<data folder>` and `<project>`.
+- **Verification:** Every example output is from a real run of the merged code. CI on the PR passed. Spec check 7 (a person following the runbook on a clean machine) has not been done and is still open. This entry was added with the B11 push, not the B10 push (batching approved in entry 32).
+
+## 41. 2026-11-29 19:53 UTC
+
+> B11
+
+- **User confirmation:** "B11" approves starting build task B11 (README, AI-use summary, acceptance-criteria mapping), after PR #9 (B10) was merged.
+- **AI response / summary:** Wrote `README.md` (what it is, run commands, seed data, policies P1 to P9, result codes, how to simulate an ineligible learner at promotion, limits, links) and added to the top of this file an AI-use summary and an acceptance-criteria-to-test table. Ticked B11 in `tasks.md`. Added entries 40 and 41. No code changed.
+- **Disposition:** Accepted (written as specified). Edits: the README points to the runbook for non-developers; the AI-use summary groups entries by activity instead of listing counts per entry, and says plainly which AI suggestions were rejected (one, entry 8) or edited.
+- **Verification:** Spec checks done by hand. (1) `npm ci`, then `enroll alice`, `drop alice`, `status` and `--help` from the README all exit 0 on a temporary data folder. (2) All 13 result codes in the README table were searched for in `src/`; each is present. (3) Every test file named in the acceptance-criteria table exists under `test/`. `npm test`: 131 of 131 pass; `npm run typecheck` clean. Not done: running the README on a clean machine other than this one.
