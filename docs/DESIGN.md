@@ -17,9 +17,11 @@ Status: draft for review. No implementation exists yet. Scope: one course offeri
 
 Invariant: after any operation finishes, if a seat is free the waitlist is empty. (A seat only frees on a drop, and the drop promotes until the seat is filled or the waitlist is exhausted.)
 
+These policies are hard-coded in the service and documented here. There is no configurable policy engine; only the offering's capacity and prerequisite list, and the learners' completed courses, are data.
+
 ## 2. Use cases
 
-Actor for all: a caller using the CLI (learner or admin acting on a learner ID).
+Actor for all: a caller using the CLI, passing a learner ID. There is no login, role, or identity model.
 
 | Use case | Preconditions | Outcome and result codes |
 |----------|---------------|--------------------------|
@@ -110,3 +112,11 @@ Tests use Node's built-in test runner against a temp state file, so there are no
 ## 8. Open points
 
 - Whether `status` should expose per-learner eligibility (currently no).
+
+## 9. Out of scope (project boundaries)
+
+- Only one offering's enroll, drop, and waitlist-promotion slice. Not a full registration product.
+- No frontend, course catalog, payments, identity integrations, multi-term registration, or deployment.
+- No new database: persistence is a local JSON file plus a lock file. There is no starter project, so the minimal Node.js CLI is the single approach used.
+- No separate greenfield, brownfield, or ambiguous scenario variants.
+- No configurable policy engine: the prerequisite and waitlist policies in section 1 are fixed.
