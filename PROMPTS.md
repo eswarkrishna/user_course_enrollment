@@ -108,3 +108,15 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 - **AI response / summary:** No action; waiting for the user's design review. No implementation started.
 - **Disposition:** Not applicable (no AI suggestion made).
 - **Verification:** Not applicable.
+
+## 12. 2026-11-29 17:43 UTC
+
+> Here are the scope boundaries of this activity "Implement only one offering's enrollment, drop, and waitlist-promotion slice; do not build the full
+> registration product.
+> Do not add a frontend, course catalog, payments, identity integrations, multi-term registration,deployment, or a new database unless the starter project requires it.
+> Do not implement separate greenfi eld, brownfi eld, and ambiguous scenarios. Work in the supplied starter;otherwise use the minimal service or CLI fallback described above.
+> State the prerequisite and waitlist assumptions; do not build a confi gurable policy engine." As a project manager for this activity let me know for any questions.
+
+- **AI response / summary:** Checked `docs/DESIGN.md` against the boundaries. Found it already within scope (one offering, file persistence only, hard-coded policies). Made three small edits: removed the "admin" actor wording (implied a role model), stated that policies are hard-coded with no policy engine, and added an "Out of scope" section (design section 9).
+- **Disposition:** Accepted (scope boundaries applied to the design).
+- **Verification:** Re-read each design section against every boundary line; no implementation code exists to check.
