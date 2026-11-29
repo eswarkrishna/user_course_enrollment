@@ -150,7 +150,7 @@ Edit `data/learners.json` (the tool re-reads it on every command). Example: remo
 
 ## 10. Troubleshooting
 
-- **`LOCK_TIMEOUT`**: another command may still be running (check for another open terminal). Wait 30 seconds and try again. Lock files `state.json.lock` and `state.json.lock.guard` are short-lived and clear themselves (after 30 and 5 seconds). If it keeps happening and no other command is running, run `npm run smoke` (a stale lock shows as `WARN`), then `npm run reset` only if the lock file is old.
+- **`LOCK_TIMEOUT`**: another command may still be running (check for another open terminal). Wait 30 seconds and try again. On Windows a command may wait a fraction of a second while the previous command's lock file is deleted; this is automatic and needs no action. Lock files `state.json.lock` and `state.json.lock.guard` are short-lived and clear themselves (after 30 and 5 seconds). If it keeps happening and no other command is running, run `npm run smoke` (a stale lock shows as `WARN`), then `npm run reset` only if the lock file is old.
   ```
   {"ok":false,"code":"LOCK_TIMEOUT","message":"Another operation is using the data and did not finish in time. Try again in a few seconds. If it keeps happening, see the runbook section on LOCK_TIMEOUT (lock file: <data folder>/state.json.lock)."}
   ```
