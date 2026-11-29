@@ -14,10 +14,14 @@ Spec-driven development: each task has one spec. For every spec, write the liste
 
 Order: 01, then 02 and 03 (independent of each other), then 04, 05, 07, and 06 last. (Spec 07 keeps its number so earlier references stay valid; it is built before 06.)
 
+## Language change (TypeScript)
+
+After PR #3 review the project moved from JavaScript to TypeScript with a class design (design section 4). All specs (01 to 07) and this index now use TypeScript, ES modules, Node 22.18 or newer, and the classes and interfaces of spec 02 (`FileConfigSource` and `FileStateRepository` implement `ConfigSource` and `StateRepository`; `FileLock` implements `Lock`). CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test` and `npm run typecheck` on Node 22.18.0 and the latest 22.x, on Linux and Windows.
+
 ## Conventions for every spec
 
-- Node 20 LTS, CommonJS, no runtime dependencies, tests with `node:test` and `node:assert/strict`.
-- Layout: `src/core/`, `src/store/`, `src/cli.js`, `scripts/`, `test/`, `data/`.
+- TypeScript (strict, erasable syntax only) on Node 22 LTS (22.18 or newer), which runs `.ts` files directly with no build step. ES modules, no runtime dependencies; `typescript` and `@types/node` are dev-only (used for `npm run typecheck`). Tests use `node:test` and `node:assert/strict`.
+- Layout: `src/core/` (domain and use cases), `src/store/` (file adapters), `src/composition.ts` (wires classes together), `src/cli.ts`, `scripts/`, `test/`, `data/`.
 - One commit per spec (or smaller). Implementation goes in a separate PR from the docs PR.
 - All results are plain objects `{ ok, code, message, ...details }`. Errors never throw to the caller of the service; they return `ok: false` results.
 - After each spec, append an entry to `PROMPTS.md` (prompt, AI summary, accepted/edited/rejected, verification).

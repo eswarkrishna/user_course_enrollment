@@ -1,13 +1,19 @@
 {
   "name": "course-enrollment",
   "version": "0.1.0",
-  "description": "Enrollment, drop, and FIFO waitlist promotion for one course offering (Node.js CLI, file persistence).",
+  "description": "Enrollment, drop, and FIFO waitlist promotion for one course offering (TypeScript CLI, file persistence).",
   "private": true,
+  "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "scripts": {
     "test": "node --test",
-    "start": "node src/cli.js"
+    "start": "node src/cli.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.21",
+    "typescript": "5.8.3"
   }
 }

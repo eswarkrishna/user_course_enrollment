@@ -1,6 +1,6 @@
 # Design: Course Enrollment with FIFO Waitlist
 
-Status: reviewed draft. No implementation exists yet. Scope: one course offering, Node.js command-line service, logic persisted to a local JSON file. Runtime: Node 20 LTS, written to work on Windows and Linux, tests use Node's built-in test runner (`node:test`) so there are no extra dependencies.
+Status: reviewed draft. Implementation proceeds task by task (see `tasks.md`). Scope: one course offering, TypeScript command-line service on Node, logic persisted to a local JSON file. Runtime: Node 22 LTS (22.18 or newer), which runs `.ts` files directly (no build step); written to work on Windows and Linux; tests use Node's built-in test runner (`node:test`); `typescript` and `@types/node` are dev-only for type checking. Node 20 is not used because it has reached end of life.
 
 ## 1. Policies and assumptions
 
@@ -50,21 +50,32 @@ State      { enrolled: [{ learnerId, enrolledAt }],
 
 Capacity is fixed per offering. Seats free = `capacity - enrolled.length`.
 
-## 4. Module layout (Node.js)
+## 4. Module layout and class design (TypeScript, SOLID)
 
 ```mermaid
 flowchart LR
-  CLI[cli.js<br/>parse args, print result] --> SVC[core/enrollmentService.js<br/>rules + result codes]
-  SVC --> ST[store/fileStore.js<br/>load, save atomically]
-  SVC --> LK[store/fileLock.js<br/>exclusive lock file]
-  SVC --> CFG[data/offering.json + learners.json<br/>synthetic seed]
-  ST --> F[(data/state.json)]
+  CLI[cli.ts<br/>parse args, print result] --> COMP[composition.ts<br/>wires the classes]
+  COMP --> SVC[EnrollmentService<br/>facade]
+  SVC --> TX[TransactionRunner<br/>lock, load, map errors]
+  SVC --> H[EnrollHandler, DropHandler, StatusHandler]
+  H --> R[Roster + WaitlistPromoter]
+  H --> EP[EligibilityPolicy]
+  TX --> LK[Lock]
+  TX --> CS[ConfigSource]
+  TX --> SR[StateRepository]
+  LK -.implemented by.-> FL[FileLock]
+  CS -.-> FCS[FileConfigSource]
+  SR -.-> FSR[FileStateRepository]
+  FSR --> F[(data/state.json)]
 ```
 
-- **core/enrollmentService.js**: enroll, drop, status. Holds all policy logic. Methods are async because the lock waits. Takes a store and a lock as injected dependencies so unit tests can use simple in-memory fakes.
-- **store/fileStore.js**: reads state, writes via a uniquely named temp file (includes the process ID) then rename, so a crash never leaves a half-written file. Also reads the learners file.
-- **store/fileLock.js**: exclusive lock using a lock file created with the `wx` flag, retrying briefly. See section 6.
-- **cli.js**: thin layer. Commands: `enroll <id>`, `drop <id>`, `status`. Prints a JSON result with a `code`.
+Classes and the principle each one serves:
+- **Single responsibility:** `LearnerIdValidator` (ID format only); `PrerequisiteEligibilityPolicy` (prerequisite rule only); `Roster` (the enrolled list and waitlist, with their invariants: no duplicates, capacity, FIFO order); `WaitlistPromoter` (fill free seats from the waitlist head, removing ineligible learners); `TransactionRunner` (take the lock, load fresh data, map `STATE_CORRUPT` and `LOCK_TIMEOUT` to results); `EnrollHandler`, `DropHandler`, `StatusHandler` (one use case each); `EnrollmentService` (a thin facade with `enroll`, `drop`, `status`); `cli.ts` (arguments and output only).
+- **Open/closed and dependency inversion:** use cases depend on small interfaces (`EligibilityPolicy`, `Lock`, `Clock`, `ConfigSource`, `StateRepository`), never on files. A different eligibility rule or storage is a new class, with no edit to the use cases. This is not a configurable policy engine: exactly one policy class is wired in `composition.ts` and the policies in section 1 stay fixed.
+- **Interface segregation:** reading the offering and learners (`ConfigSource`) is separate from reading and writing state (`StateRepository`), so the file adapters and the test fakes stay small.
+- **Liskov:** every fake and file adapter honors the same interface contract (same errors, same result shapes), checked by the shared service tests.
+- **Wiring:** only `composition.ts` creates concrete classes. Tests build the service from in-memory fakes.
+- **TypeScript rules:** `strict` mode, erasable syntax only (no enums or constructor parameter properties) so Node can run the files without a build, result codes as a string-literal union type, and `npm run typecheck` must pass.
 
 ## 5. Locked flow: drop and promote
 
@@ -149,6 +160,6 @@ Risks: Windows rename and lock behavior, and flaky concurrency tests (mitigated 
 
 - Only one offering's enroll, drop, and waitlist-promotion slice. Not a full registration product.
 - No frontend, course catalog, payments, identity integrations, multi-term registration, or deployment.
-- No new database: persistence is a local JSON file plus a lock file. There is no starter project, so the minimal Node.js CLI is the single approach used.
+- No new database: persistence is a local JSON file plus a lock file. There is no starter project, so the minimal TypeScript CLI is the single approach used.
 - No separate greenfield, brownfield, or ambiguous scenario variants.
 - No configurable policy engine: the prerequisite and waitlist policies in section 1 are fixed.

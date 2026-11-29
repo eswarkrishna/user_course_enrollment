@@ -226,3 +226,66 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 - **AI response / summary:** Implemented B1 (spec 01) tests first. Wrote `test/seed.test.js` (3 tests: offering shape and values, six unique learners with valid IDs, erin is the only ineligible learner) and ran it with no data files: all 3 failed. Then added `package.json` (Node >=20, scripts `test` and `start`), `.gitignore` (node_modules, state file, lock and guard files, temp files), `data/offering.json` (`CS201`, capacity 2, prerequisite `CS101`) and `data/learners.json` (alice, bob, carol, dave, erin with no completed courses, frank). Ticked B1 in `tasks.md`. The `start` script points at `src/cli.js`, which does not exist until B4.
 - **Disposition:** Accepted (written as specified in spec 01, with two small additions to the tests: they also assert the exact seed values and learner order, because the spec's definition of done says the data must match exactly).
 - **Verification:** `npm test` before the data existed: 3 of 3 failed (file not found). After: 3 of 3 passed. Run locally on Node 22.23.5, not Node 20, so the Node 20 run is still to do in CI or on your machine. No other tasks touched.
+
+## 24. 2026-11-29 18:30 UTC
+
+> B2
+
+- **User confirmation:** "B2" approves starting build task B2 (core service), after PR #2 (B1) was merged. Only B2 was started; B3 was not.
+- **AI response / summary:** Implemented B2 (spec 02) tests first. Wrote `test/helpers/fakes.js` (in-memory store that counts `saveState` calls, pass-through lock, fixed clock) and `test/core.test.js` (14 tests covering AC1-5 and the in-process part of AC6: capacity, full, duplicates, FIFO promotion, removal of ineligible waitlisted learners at promotion, re-enrollment, invalid and repeated drops, check order, `STATE_CORRUPT`, lock use, and no save on status). Ran them with no service file: the new test file failed to load. Then wrote `src/core/enrollmentService.js` with `enroll`, `drop` and `status` exactly as the spec's check order and result shapes. Ticked B2 in `tasks.md`.
+- **Disposition:** Accepted (written as specified). Small additions beyond the spec: test 14 checks that data is loaded inside the lock; messages are short plain sentences (friendlier text is task B6). Later replaced by the TypeScript version after the review in entries 25-27.
+- **Verification:** `npm test` before the service existed: new test file failed to load (4 seed tests passed, 1 file failed). After: 18 of 18 passed (3 seed tests, 14 core tests, and 1 for the helper file, which the runner also loads as a test file and which holds no tests). Checked by grep that the service has no `fs`, `process` or `require`. Run locally on Node 22, not Node 20.
+
+## 25. 2026-11-29 18:38 UTC (PR #3 review comment on `src/core/enrollmentService.js`, line 8)
+
+> This file is not following solid principles and class design. Why are we using js instead of ts
+
+- **AI response / summary:** Explained that the service was plain JavaScript because "NodeJs" was read as "no build step, no dependencies", an assumption that should have been asked, and that the single factory function mixed ID validation, eligibility, enroll rules, drop-and-promote rules and error mapping, which breaks single responsibility. Proposed TypeScript plus small classes behind interfaces and asked the user to choose, because the change affects every remaining task.
+- **Disposition:** Accepted (the reviewer's criticism was correct on both points).
+- **Verification:** None for this step (a question and proposal only); see entries 26 and 27.
+
+## 26. 2026-11-29 18:38 UTC (decision card answer)
+
+> Chose "TypeScript and SOLID classes" on the decision card asking "How should I act on your review comment about TypeScript and SOLID class design?"
+
+- **AI response / summary:** Updated `docs/DESIGN.md` (section 4 now describes the class design and TypeScript rules; header notes Node 22 LTS), `specs/01-scaffold-seed.md` (adds `tsconfig.json`, `typecheck` script, `"type": "module"`), `specs/02-core-service.md` (classes, ports and tests rewritten) and `specs/README.md` (new conventions and a note that specs 03-07 are updated when their task starts). Chose Node 22.18+ so Node can run `.ts` files without a build step; dropped Node 20 because it is end of life.
+- **Disposition:** Accepted (user chose option A, my recommendation). Edited my own earlier plan: specs 03-07 were not rewritten yet, to save effort, and are covered by a reading note in the specs index.
+- **Verification:** Checked that type stripping works with `node --test` on Node 22.23.5 with a throwaway file before writing the specs; grep for leftover `.js`, `Node 20` and `CommonJS` in the updated files found only the intentionally untouched specs.
+
+## 27. 2026-11-29 18:44 UTC
+
+> ok go ahead
+
+- **User confirmation:** "ok go ahead" approves the class layout and the redo of B2 in TypeScript.
+- **AI response / summary:** Redid B2 tests first. New TypeScript tests (`test/seed.test.ts`, `test/helpers/fakes.ts`, `test/core.test.ts` with 14 tests, `test/coreUnits.test.ts` with 6 unit tests for `LearnerIdValidator`, `PrerequisiteEligibilityPolicy`, `Roster` and `WaitlistPromoter`) were run before any class existed: 2 test files failed to load. Then wrote `src/core/` (`types.ts`, `ports.ts`, `EligibilityPolicy.ts`, `LearnerIdValidator`, `PrerequisiteEligibilityPolicy`, `Roster`, `WaitlistPromoter`, `TransactionRunner`, `EnrollHandler`, `DropHandler`, `StatusHandler`, `EnrollmentService`) and `src/composition.ts`, plus `tsconfig.json`, TypeScript `package.json` with pinned dev dependencies and a lockfile. Removed the four JavaScript files.
+- **Disposition:** Accepted with one deviation from spec 02 that I noted: the ID format is checked in `EnrollmentService` before the lock is taken (so a bad ID never touches storage), not inside each handler. Spec 02 is to be updated for this with spec 03.
+- **Verification:** `npm test`: 24 of 24 passed (3 seed, 14 core, 6 unit, 1 for the helper file that the runner also loads). `npm run typecheck` (`tsc --noEmit`, strict, erasable syntax only): no errors. `grep` found no `node:` imports, `process`, `require` or store imports under `src/core/`. Run on Node 22.23.5.
+
+## 28. 2026-11-29 18:54 UTC (PR #3 comment)
+
+> Fix below comments
+>
+> Add CI for Node 22.18+ and run npm ci, npm test, and npm run typecheck. This validates the runtime assumptions rather than relying on one local Node 22.23.5 run.
+> Fix or test lock-timeout handling by making PassThroughLock/a fake throw LOCK_TIMEOUT directly. The existing test does not currently cover that path.
+> Update or consistently reject specs 03–07 so they no longer assume JavaScript, CommonJS, or Node 20. Otherwise implementation of later tasks will have conflicting conventions.
+> Clarify/add Roster mutation and promotion edge-case tests, especially capacity handling and multiple free seats.
+
+- **AI response / summary:** (1) Added `.github/workflows/ci.yml`: `npm ci`, `npm test`, `npm run typecheck` on Node 22.18.0 and 22.x, on ubuntu and windows, and a task row B1b in `tasks.md`. (2) Added a `TimeoutLock` fake that throws `LOCK_TIMEOUT` itself and tests 15 and 16 (all three operations return `LOCK_TIMEOUT` and load and save nothing; bad IDs are rejected before the lock). The earlier test 13 only covered a store throwing the code. (3) Updated specs 02 to 07 and the index to TypeScript, ES modules, Node 22.18+ and the class design (spec 03 now names `FileConfigSource`, `FileStateRepository` and `FileLock`; spec 04 wiring; spec 07 smoke check and file list), and fixed spec 02 for the ID check in the service. (4) Added tests 17 to 21 in `test/core.test.ts` and 8 unit tests in `test/coreUnits.test.ts` for `Roster` and `WaitlistPromoter`: several free seats, fewer waiting learners than seats, ineligible learners mid-waitlist, no free seat, capacity raised or lowered in the offering file, `seq` never reused. These exposed a bug: with several free seats `promoted` reported only the last promoted learner. `WaitlistPromoter` now returns every promoted ID, and `DropHandler` reports the earliest as `promoted` and the rest as `alsoPromoted` (only when more than one). Spec 02 documents capacity changes and this result field.
+- **Disposition:** Accepted (all four points done). Edited by me: I added Windows to the CI matrix because the design says Windows and Linux are both supported and the file lock tests (B3) depend on that; `alsoPromoted` is my design choice for the multi-seat case and is open to change.
+- **Verification:** Tests first: the 9 new multi-seat and promoter tests failed (the lock-timeout test already passed, so it adds coverage rather than a fix). After the fix, 39 of 39 pass locally and `npm run typecheck` is clean. CI on the PR head (7434e93): all four jobs passed (Node 22.18.0 and 22.x, ubuntu and windows). The pushed files were compared byte for byte with the local copies.
+
+## 29. 2026-11-29 19:01 UTC
+
+> create a PR template which takes care of basic necessities like running tests and passing builds on every commit
+
+- **AI response / summary:** Added `.github/PULL_REQUEST_TEMPLATE.md` with a reminder to keep the two attribution lines at the top of the body, a summary with task and spec links, and a checklist: tests written first and seen failing; `npm ci`, `npm test` and `npm run typecheck` pass locally; CI green on every commit; no skipped or loosened tests; spec and task linked with the definition of done met; `tasks.md` ticked; docs and specs updated if behavior changed; `PROMPTS.md` entry for every prompt; no secrets; no generated files (state file, lock files, `*.tmp`, `node_modules/`); scope stays inside the out-of-scope list; plus verification and reviewer-notes sections. Checked the CI triggers: the workflow ran on pull requests and only on pushes to `main`, so a push to a branch without a PR was not checked. Changed `.github/workflows/ci.yml` to run on pushes to any branch, on pull requests and on manual dispatch. The trade-off is that a commit on a PR branch is checked twice (one push run, one pull request run). While reading an earlier PR body to copy the attribution lines I found that PR #2 and PR #3 had been opened without the two lines at the top; I added them to both bodies.
+- **Disposition:** Accepted (the request was applied as written). Edited by me: the coordinator's note gave the entry date as 2026-11-30, but the prompt was sent at 2026-11-29 19:01 UTC, so this entry uses the real time.
+- **Verification:** The workflow YAML was parsed locally and shows the three triggers. On the commit that added the template, CI ran for both the `push` and the `pull_request` event, and all checks passed (Node 22.18.0 and 22.x, ubuntu and windows, in each of the two runs).
+
+## 30. 2026-11-29 19:02 UTC
+
+> also update the description properly
+
+- **AI response / summary:** Rewrote the PR #3 description using the new template's structure: attribution lines unchanged at the top, summary with task and spec links, what changed (TypeScript and class redo, review fixes, CI, PR template, specs), checklist, verification with the real test and CI results, notes and deviations, and what is next.
+- **Disposition:** Accepted (done as asked).
+- **Verification:** Compared every number in the description (39 tests, 21 service tests, 14 unit tests, 3 seed tests, CI jobs) with the test output and the check runs, and confirmed the first two lines match the attribution lines of PR #1.
