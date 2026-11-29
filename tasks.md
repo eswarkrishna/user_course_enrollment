@@ -27,7 +27,7 @@ All tasks for the course enrollment project, in build order. Update the checkbox
 | B7 | `npm run demo`: self-checking 12-step walkthrough (07b) | [07](specs/07-support-runbook.md) | B4, B6 | [x] | 5, 6 |
 | B8 | `npm run smoke`: install health check with fix hints (07c) | [07](specs/07-support-runbook.md) | B4 | [x] | 6 |
 | B9 | `npm run reset`: guarded state reset (07d) | [07](specs/07-support-runbook.md) | B3 | [x] | 6 |
-| B10 | Support runbook with real example outputs and troubleshooting (07e) | [07](specs/07-support-runbook.md) | B6, B7, B8, B9 | [ ] | 5 |
+| B10 | Support runbook with real example outputs and troubleshooting (07e) | [07](specs/07-support-runbook.md) | B6, B7, B8, B9 | [x] | 5 |
 | B11 | README, final AI-use summary, and AC-to-test mapping | [06](specs/06-readme-ai-log.md) | B5, B10 | [ ] | 7 |
 
 ## Order and parallel work
