@@ -23,3 +23,14 @@ This file records every prompt the user has given for this project, verbatim, in
 > I provided access to repo
 
 **Done:** Retried after GitHub write access was granted; created the working branch and pushed this file.
+
+## 4. 2026-11-29 17:12 UTC
+
+> Ask me questions for the below problem description "Implement enrollment, dropping, and FIFO waitlist promotion for one course offering in the provided starter
+> project. A learner may enroll only once. When the course is full, eligible learners join the waitlist. If a seat
+> opens, promote the earliest eligible learner. Use the starter's data model; if none is provided, a small service or
+> command-line prototype with an in-memory store is sufficient.
+> State the prerequisite and waitlist assumptions. In particular, define whether an ineligible learner is skipped or
+> remains waiting, and apply that policy consistently." Dont implement anything yet. Lets see how much is understood about the problem
+
+**Done:** Recorded the problem description. No implementation started; clarifying questions sent to the user.
