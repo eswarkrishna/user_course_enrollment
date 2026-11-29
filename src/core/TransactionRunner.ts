@@ -1,7 +1,6 @@
 import type { ConfigSource, Lock, StateRepository } from './ports.ts';
+import { messages } from './messages.ts';
 import type { Result, TransactionContext } from './types.ts';
-
-const MAPPED_ERRORS = new Set(['STATE_CORRUPT', 'LOCK_TIMEOUT']);
 
 // Runs one operation under the lock with freshly loaded data, and turns known storage errors into results.
 export class TransactionRunner {
@@ -24,9 +23,11 @@ export class TransactionRunner {
         return fn({ offering, learners, state });
       });
     } catch (err) {
-      const code = (err as { code?: unknown } | null)?.code;
-      if (typeof code === 'string' && MAPPED_ERRORS.has(code)) {
-        return { ok: false, code: code as 'STATE_CORRUPT' | 'LOCK_TIMEOUT', message: (err as Error).message };
+      const known = err as { code?: unknown; path?: unknown; reason?: unknown } | null;
+      const where = typeof known?.path === 'string' ? known.path : 'unknown file';
+      if (known?.code === 'LOCK_TIMEOUT') return { ok: false, code: 'LOCK_TIMEOUT', message: messages.lockTimeout(where) };
+      if (known?.code === 'STATE_CORRUPT') {
+        return { ok: false, code: 'STATE_CORRUPT', message: messages.stateCorrupt(where), reason: known.reason };
       }
       throw err;
     }

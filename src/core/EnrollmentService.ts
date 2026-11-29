@@ -3,6 +3,7 @@ import type { EnrollHandler } from './EnrollHandler.ts';
 import type { LearnerIdValidator } from './LearnerIdValidator.ts';
 import type { StatusHandler } from './StatusHandler.ts';
 import type { TransactionRunner } from './TransactionRunner.ts';
+import { messages } from './messages.ts';
 import type { Result } from './types.ts';
 
 // Thin facade: reject bad IDs before touching storage, then run the matching handler in a transaction.
@@ -42,6 +43,6 @@ export class EnrollmentService {
   }
 
   private invalid(): Result {
-    return { ok: false, code: 'INVALID_REQUEST', message: 'Learner ID must be letters, digits, "_" or "-".' };
+    return { ok: false, code: 'INVALID_REQUEST', message: messages.invalidRequest() };
   }
 }

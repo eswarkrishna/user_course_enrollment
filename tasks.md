@@ -23,7 +23,7 @@ All tasks for the course enrollment project, in build order. Update the checkbox
 | B3 | File store (atomic state file) and exclusive file lock | [03](specs/03-file-store-lock.md) | B1 | [x] | 5, 6 |
 | B4 | CLI: `enroll`, `drop`, `status` | [04](specs/04-cli.md) | B2, B3 | [x] | 1-5, 6 |
 | B5 | Concurrency tests with parallel child processes | [05](specs/05-concurrency-tests.md) | B4 | [x] | 2, 3, 5, 6 |
-| B6 | Friendly messages for every result code and `--help` (07a) | [07](specs/07-support-runbook.md) | B2, B3, B4 | [ ] | 5, 6 |
+| B6 | Friendly messages for every result code and `--help` (07a) | [07](specs/07-support-runbook.md) | B2, B3, B4 | [x] | 5, 6 |
 | B7 | `npm run demo`: self-checking 12-step walkthrough (07b) | [07](specs/07-support-runbook.md) | B4, B6 | [ ] | 5, 6 |
 | B8 | `npm run smoke`: install health check with fix hints (07c) | [07](specs/07-support-runbook.md) | B4 | [ ] | 6 |
 | B9 | `npm run reset`: guarded state reset (07d) | [07](specs/07-support-runbook.md) | B3 | [ ] | 6 |
