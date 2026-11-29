@@ -41,3 +41,9 @@ This file records every prompt the user has given for this project, verbatim, in
 > state. 5.Yes, but only for enrolled learners, and a waitlisted learner can't be "dropped". Dropping an enrolled learner frees their seat and promotes the earliest eligible waitlisted learner, all in one locked step. Anyone not enrolled, whether never enrolled or already dropped, gets NOT_ENROLLED and nothing changes. 6. there is no starter project. Build a small in memory command line service. But make sure you persist it in local file system for time being. Language is - NodeJs 7. Yes tests are needed I will share acceptance criteria 8. Seat opening shouldnt trigger promotion as of now." Let me know for further questions.
 
 **Done:** Recorded the answers to the clarifying questions. Still no implementation; follow-up questions pending.
+
+## 6. 2026-11-29 17:27 UTC
+
+> Answer 1 :- a 2 :- OK as a Placeholder 3:- yes 4. you can use default config and completed courses for time being as synthetic data 5. sure. Hope this answers your question
+
+**Done:** Recorded the answers to the follow-up questions. Still no implementation; waiting for the acceptance criteria.
