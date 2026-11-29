@@ -100,3 +100,11 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 - **AI response / summary:** Marked design policy P6 as confirmed: a learner who dropped, or was removed from the waitlist at promotion, may request enrollment again as a new request. Removed the item from the design's open points and added a re-enrollment test to the test plan (AC 1).
 - **Disposition:** Accepted (user decision confirming the flagged assumption).
 - **Verification:** Re-read `docs/DESIGN.md` P6, open points and test plan after the edit.
+
+## 11. 2026-11-29 17:39 UTC
+
+> I am reviewing the design. No Implementation yet.
+
+- **AI response / summary:** No action; waiting for the user's design review. No implementation started.
+- **Disposition:** Not applicable (no AI suggestion made).
+- **Verification:** Not applicable.
