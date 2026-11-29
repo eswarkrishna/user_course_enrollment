@@ -12,9 +12,9 @@ Tests only (plus a small helper). Uses the real CLI, store, and lock. Each test 
 3. **Assert invariants and sets, never a mapping from process start order to outcome.** Allowed assertions: counts, sets, uniqueness, relative order inside the state file, and consistency between returned results and the final state.
 
 ## Helper
-`test/helpers/runParallel.js`: `runParallel(commands, dataDir)` starts every CLI command as a child process (`child_process.spawn`) at the same time, waits for all to exit, and returns each parsed JSON result in the input order (input order is only for matching results to commands, not an execution order).
+`test/helpers/runParallel.ts`: `runParallel(commands, dataDir)` starts every CLI command as a child process (`child_process.spawn`) at the same time, waits for all to exit, and returns each parsed JSON result in the input order (input order is only for matching results to commands, not an execution order).
 
-## Test cases (write first) in `test/concurrency.test.js`
+## Test cases (write first) in `test/concurrency.test.ts`
 1. **Capacity holds under parallel enroll (AC 2, 6):** 10 processes enroll `u01`..`u10` at once. Exactly 2 results are `ENROLLED` and 8 are `WAITLISTED`. The 8 waitlist positions are exactly 1..8, each once. Final `status`: `enrolled.length === 2`, waitlist length 8, no learner appears twice, and the final waitlist order matches the returned positions (the learner that got position 1 is first, and so on).
 2. **Duplicate requests (AC 2):** 6 processes enroll the same learner `u01` at once. Exactly 1 result is `ENROLLED`; the other 5 are `ALREADY_ENROLLED` (never a second record). Final state has `u01` once.
 3. **Parallel drops promote the waitlist head in order (AC 3, 6):** after test 1's setup, record the waitlist order `W` and the two enrolled learners, then drop both enrolled learners at once. Both return `DROPPED`. Assert: the set of promoted learners across the two results is exactly the first two entries of `W`; each promoted learner appears in exactly one result; both promoted learners are now enrolled; in the final `enrolled` list they appear in the same relative order as in `W`; `enrolled.length === 2`; the remaining waitlist is the rest of `W` in its original order. Do not assert which of the two drops promoted which learner.
@@ -25,7 +25,7 @@ Tests only (plus a small helper). Uses the real CLI, store, and lock. Each test 
 AC 2, 3, 5, 6 (focused concurrency test).
 
 ## Files to touch
-`test/concurrency.test.js`, `test/helpers/runParallel.js`.
+`test/concurrency.test.ts`, `test/helpers/runParallel.ts`.
 
 ## Definition of done
 Tests pass 10 times in a row on the author's machine (`for` loop or repeated `npm test`); total runtime under 30 seconds; no test depends on which process starts or finishes first.

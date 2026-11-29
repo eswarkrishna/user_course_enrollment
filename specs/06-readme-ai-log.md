@@ -5,8 +5,8 @@ A reader can run the project and see the assumptions, and the AI-use record is c
 
 ## Scope
 **`README.md`** (short) with these sections:
-1. What it is: one offering, enroll, drop, FIFO waitlist, Node.js CLI, file persistence.
-2. Run: `npm start -- enroll alice`, `drop`, `status`; `ENROLLMENT_DATA_DIR`; `npm test`; Node 20.
+1. What it is: one offering, enroll, drop, FIFO waitlist, TypeScript CLI on Node, file persistence.
+2. Run: `npm ci` (dev tools only: the app has no runtime dependencies), then `npm start -- enroll alice`, `drop`, `status`; `ENROLLMENT_DATA_DIR`; `npm test`; Node 22.18+.
 3. Seed data: offering `CS201`, capacity 2, prerequisite `CS101`; the six learners and who is ineligible (`erin`).
 4. Assumptions and policies P1-P9 copied from `docs/DESIGN.md`, including: ineligible requester rejected; ineligible waitlisted learner removed at promotion; promotion only on drop; re-enrollment allowed; learners file re-read every operation.
 5. Result codes table with one line each.
@@ -24,7 +24,7 @@ No new features, no code changes, no rewording of earlier prompts (the log is ap
 
 ## Test cases
 Documentation check, done by hand:
-1. Following the README commands from a clean clone on Node 20 works as written (run them).
+1. Following the README commands from a clean clone on Node 22.18+ works as written (run them).
 2. Every result code in the table exists in the code (search for each).
 3. Every AC row names an existing test file.
 

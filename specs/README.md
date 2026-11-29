@@ -16,7 +16,7 @@ Order: 01, then 02 and 03 (independent of each other), then 04, 05, 07, and 06 l
 
 ## Language change (TypeScript)
 
-After PR #3 review the project moved from JavaScript to TypeScript with a class design (design section 4). Specs 01, 02 and this index are already updated. Specs 03 to 07 are updated when their task starts; until then read `.js` as `.ts`, "Node 20" as "Node 22.18 or newer", and "service/store/lock" as the classes and interfaces in spec 02 (for spec 03: `FileConfigSource` and `FileStateRepository` implement `ConfigSource` and `StateRepository`, and `FileLock` implements `Lock`).
+After PR #3 review the project moved from JavaScript to TypeScript with a class design (design section 4). All specs (01 to 07) and this index now use TypeScript, ES modules, Node 22.18 or newer, and the classes and interfaces of spec 02 (`FileConfigSource` and `FileStateRepository` implement `ConfigSource` and `StateRepository`; `FileLock` implements `Lock`). CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test` and `npm run typecheck` on Node 22.18.0 and the latest 22.x, on Linux and Windows.
 
 ## Conventions for every spec
 

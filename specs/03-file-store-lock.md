@@ -4,13 +4,13 @@
 Durable, crash-safe state in one JSON file, plus an exclusive lock between processes on one machine.
 
 ## Interface
-`src/store/fileStore.js`: `createFileStore(dataDir)` returns `{ loadOffering, loadLearners, loadState, saveState }` (all async). Files: `offering.json`, `learners.json`, `state.json` inside `dataDir`.
+Two small classes (interface segregation), both in `src/store/`: `FileConfigSource` (implements `ConfigSource`: `loadOffering`, `loadLearners`) and `FileStateRepository` (implements `StateRepository`: `loadState`, `saveState`). Both are constructed with `dataDir`; all methods are async. Files: `offering.json`, `learners.json`, `state.json` inside `dataDir`.
 - `loadOffering` / `loadLearners`: read and parse the file on every call (never cached). A missing or invalid seed file throws a plain Error.
 - `loadState`: missing `state.json` returns `{ enrolled: [], waitlist: [], nextSeq: 1 }`. Otherwise the file is parsed and **fully validated** against the rules below. Any failure throws an error with `code = 'STATE_CORRUPT'`, a `path` property (the state file), and a `reason` property naming the first rule broken (for example `waitlist[1].seq must be a positive integer`). The file is never modified.
 - `saveState(state)`: write JSON to `state.json.<pid>.<random>.tmp` in `dataDir`, then rename over `state.json`. On failure remove the temp file.
 
 ### State validation rules (all enforced by `loadState`)
-A learner ID is valid when it matches `/^[A-Za-z0-9_-]+$/`. A positive integer is a JavaScript integer greater than 0 (not a string, not 1.5).
+A learner ID is valid when it matches `/^[A-Za-z0-9_-]+$/`. A positive integer is a number for which `Number.isInteger` is true and that is greater than 0 (not a string, not 1.5).
 1. The parsed value is a plain object (not `null`, not an array).
 2. `enrolled` and `waitlist` are arrays.
 3. Every `enrolled` entry is an object with a valid `learnerId` and a non-empty string `enrolledAt`.
@@ -22,8 +22,8 @@ A learner ID is valid when it matches `/^[A-Za-z0-9_-]+$/`. A positive integer i
 9. `enrolled.length` does not exceed the `capacity` in `offering.json` (read during `loadState`). If `offering.json` itself is missing or invalid, that is a plain Error as in `loadOffering`, not `STATE_CORRUPT`.
 Extra unknown fields are ignored. Validation does not check that learner IDs exist in `learners.json` (learner data is re-read and may change; the service handles missing learners at promotion).
 
-## Lock: `src/store/fileLock.js`
-`createFileLock(dataDir, { timeoutMs = 5000, retryMs = 25, staleMs = 30000, guardStaleMs = 5000, hooks = {} })` returns `{ withLock(fn) }`. `hooks` exists only so tests can pause at exact points (see tests).
+## Lock: `src/store/FileLock.ts`
+`class FileLock implements Lock`, constructed with `(dataDir, { timeoutMs = 5000, retryMs = 25, staleMs = 30000, guardStaleMs = 5000, hooks = {} })`, with `withLock<T>(fn): Promise<T>`. `hooks` exists only so tests can pause at exact points (see tests).
 
 ### Files
 - Lock file `state.json.lock`, created with `fs.open(path, 'wx')`, content `{ "pid": <number>, "token": "<random>", "createdAt": "<iso>" }`, then closed. Normal owners only create it when it does not exist, so creation is atomic.
@@ -55,7 +55,7 @@ Only one process at a time can be between steps 3 and 4. While the stale lock fi
 No cross-machine locking, no caching, no migrations, no automatic repair of a corrupt state file, no lock heartbeat.
 
 ## Test cases (write first), temp dir per test via `fs.mkdtemp` (each temp dir also holds a copy of the seed `offering.json`, capacity 2)
-In `test/fileStore.test.js`:
+In `test/fileStore.test.ts`:
 1. `loadState` with no file returns the empty state and creates no file.
 2. `saveState` then a new store instance `loadState` returns the same data (persistence across restart, AC6).
 3. `saveState` leaves no `.tmp` files behind.
@@ -72,7 +72,7 @@ In `test/fileStore.test.js`:
    - 3 enrolled entries with capacity 2 (rule 9)
 6. `loadLearners` reflects an edit made between two calls (design P9).
 
-In `test/fileLock.test.js`, using small timeouts (`timeoutMs: 300`, `retryMs: 10`, `staleMs: 100`, `guardStaleMs: 100`):
+In `test/fileLock.test.ts`, using small timeouts (`timeoutMs: 300`, `retryMs: 10`, `staleMs: 100`, `guardStaleMs: 100`):
 7. `withLock` returns `fn`'s result and removes the lock file afterwards.
 8. If `fn` throws, the error propagates and the lock file is removed.
 9. While one `withLock` is running, a second call waits and runs only after the first finishes (record order of start/end).
@@ -89,7 +89,7 @@ In `test/fileLock.test.js`, using small timeouts (`timeoutMs: 300`, `retryMs: 10
 Supports AC 5 and AC 6 (persistence, safe failure, corrupt state never overwritten, no lost lock). Implements design sections 4 and 6.
 
 ## Files to touch
-`src/store/fileStore.js`, `src/store/fileLock.js`, `test/fileStore.test.js`, `test/fileLock.test.js`.
+`src/store/FileConfigSource.ts`, `src/store/FileStateRepository.ts`, `src/store/FileLock.ts`, `test/fileStore.test.ts`, `test/fileLock.test.ts`.
 
 ## Definition of done
-All tests pass on Node 20; works with Windows path separators (use `path.join`); no dependencies; every validation rule has a failing-input test; tests 13 and 14 pass 10 times in a row.
+All tests pass on Node 22.18+; `npm run typecheck` passes; works with Windows path separators (use `path.join`); no dependencies; every validation rule has a failing-input test; tests 13 and 14 pass 10 times in a row.

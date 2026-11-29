@@ -1,16 +1,16 @@
 # Spec 04: CLI
 
 ## Goal
-A thin command-line layer that wires the service, store, and lock together and prints one JSON result.
+A thin command-line layer that wires the service, store, and lock together through `src/composition.ts` and prints one JSON result.
 
-## Interface (`src/cli.js`)
+## Interface (`src/cli.ts`)
 ```
-node src/cli.js enroll <learnerId>
-node src/cli.js drop <learnerId>
-node src/cli.js status
+node src/cli.ts enroll <learnerId>
+node src/cli.ts drop <learnerId>
+node src/cli.ts status
 ```
 - Data directory: environment variable `ENROLLMENT_DATA_DIR`, default `<repo>/data`.
-- Wiring: `createFileStore(dir)`, `createFileLock(dir)`, `clock = { now: () => new Date().toISOString() }`, then `createEnrollmentService`.
+- Wiring: `new FileConfigSource(dir)`, `new FileStateRepository(dir)`, `new FileLock(dir)`, a clock `{ now: () => new Date().toISOString() }`, passed to `createEnrollmentService({ config, state, lock, clock })` from `src/composition.ts`.
 - Output: exactly one line of JSON on stdout (the service result), nothing else on stdout.
 - Exit code: `0` when `ok` is true, `1` when `ok` is false.
 - Missing learner ID for `enroll` or `drop`, or an unknown command: print `{ ok: false, code: 'INVALID_REQUEST', message }` with a usage hint, exit `1`.
@@ -19,8 +19,8 @@ node src/cli.js status
 ## Non-goals
 No interactive prompts, no flags, no colors, no extra commands (no reset).
 
-## Test cases (write first) in `test/cli.test.js`
-Run the CLI with `child_process.spawnSync(process.execPath, ['src/cli.js', ...])`, `ENROLLMENT_DATA_DIR` set to a temp dir containing copies of the seed offering and learners.
+## Test cases (write first) in `test/cli.test.ts`
+Run the CLI with `child_process.spawnSync(process.execPath, ['src/cli.ts', ...])`, `ENROLLMENT_DATA_DIR` set to a temp dir containing copies of the seed offering and learners.
 1. `status` on a fresh dir: exit 0, JSON `code: 'STATUS'`, empty lists.
 2. `enroll alice` then `enroll bob` then `enroll carol`: codes `ENROLLED`, `ENROLLED`, `WAITLISTED` (position 1); exit 0 each.
 3. State survives between runs: `status` after step 2 lists `alice`, `bob` enrolled and `carol` waitlisted.
@@ -35,7 +35,7 @@ Run the CLI with `child_process.spawnSync(process.execPath, ['src/cli.js', ...])
 AC 1-5 end to end through a real process; AC 6 persistence between processes.
 
 ## Files to touch
-`src/cli.js`, `test/cli.test.js`, `test/helpers/tempData.js` (creates a temp dir with seed copies).
+`src/cli.ts`, `src/composition.ts`, `test/cli.test.ts`, `test/helpers/tempData.ts` (creates a temp dir with seed copies).
 
 ## Definition of done
 All tests pass; `npm start -- status` works from the repo root.
