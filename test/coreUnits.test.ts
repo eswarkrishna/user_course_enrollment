@@ -61,15 +61,89 @@ test('WaitlistPromoter promotes the head, removes ineligible heads, and stops wh
   roster.addWaitlisted('c', AT);
   roster.addWaitlisted('d', AT);
   const result = promoter.promote(roster, offering, learners, AT);
-  assert.deepEqual(result, { promoted: 'c', removedIneligible: ['b'] });
+  assert.deepEqual(result, { promoted: ['c'], removedIneligible: ['b'] });
   assert.deepEqual(roster.toState().enrolled.map((e) => e.learnerId), ['a', 'c']);
   assert.deepEqual(roster.toState().waitlist.map((w) => w.learnerId), ['d']);
-  assert.deepEqual(promoter.promote(roster, offering, learners, AT), { promoted: null, removedIneligible: [] });
+  assert.deepEqual(promoter.promote(roster, offering, learners, AT), { promoted: [], removedIneligible: [] });
 });
 
 test('WaitlistPromoter treats a learner missing from the file as ineligible', () => {
   const promoter = new WaitlistPromoter(new PrerequisiteEligibilityPolicy());
   const roster = new Roster({ enrolled: [], waitlist: [], nextSeq: 1 });
   roster.addWaitlisted('ghost', AT);
-  assert.deepEqual(promoter.promote(roster, offering, [], AT), { promoted: null, removedIneligible: ['ghost'] });
+  assert.deepEqual(promoter.promote(roster, offering, [], AT), { promoted: [], removedIneligible: ['ghost'] });
+});
+
+const promoter = () => new WaitlistPromoter(new PrerequisiteEligibilityPolicy());
+const roomFor = (n: number): Offering => ({ ...offering, capacity: n });
+const names = (r: Roster, list: 'enrolled' | 'waitlist') => r.toState()[list].map((e) => e.learnerId);
+
+test('Roster.removeEnrolled leaves the waitlist and nextSeq alone', () => {
+  const r = new Roster({ enrolled: [], waitlist: [], nextSeq: 1 });
+  r.addEnrolled('a', AT);
+  r.addWaitlisted('b', AT);
+  r.removeEnrolled('a');
+  assert.deepEqual(names(r, 'waitlist'), ['b']);
+  assert.equal(r.toState().nextSeq, 2);
+  assert.equal(r.removeEnrolled('b'), false, 'a waitlisted learner cannot be removed as enrolled');
+  assert.deepEqual(names(r, 'waitlist'), ['b']);
+});
+
+test('Roster seq is never reused after the head is taken', () => {
+  const r = new Roster({ enrolled: [], waitlist: [], nextSeq: 1 });
+  r.addWaitlisted('a', AT);
+  r.addWaitlisted('b', AT);
+  r.takeWaitlistHead();
+  r.addWaitlisted('c', AT);
+  assert.deepEqual(r.toState().waitlist.map((w) => w.seq), [2, 3]);
+  assert.equal(r.toState().nextSeq, 4);
+});
+
+test('Roster.seatsFree can be zero or negative when enrolled count is at or over capacity, and the roster does not enforce capacity itself', () => {
+  const r = new Roster({ enrolled: [], waitlist: [], nextSeq: 1 });
+  r.addEnrolled('a', AT);
+  r.addEnrolled('b', AT);
+  assert.equal(r.seatsFree(2), 0);
+  assert.equal(r.seatsFree(1), -1);
+  r.addEnrolled('c', AT); // capacity is the caller's rule, not the roster's
+  assert.equal(r.toState().enrolled.length, 3);
+});
+
+test('WaitlistPromoter fills several free seats in FIFO order and lists every promoted learner', () => {
+  const learners = ['a', 'b', 'c', 'd'].map((id) => learner(id, ['CS101']));
+  const r = new Roster({ enrolled: [], waitlist: [], nextSeq: 1 });
+  for (const id of ['a', 'b', 'c', 'd']) r.addWaitlisted(id, AT);
+  assert.deepEqual(promoter().promote(r, roomFor(3), learners, AT), { promoted: ['a', 'b', 'c'], removedIneligible: [] });
+  assert.deepEqual(names(r, 'waitlist'), ['d']);
+});
+
+test('WaitlistPromoter with fewer waiting learners than free seats promotes them all and stops', () => {
+  const r = new Roster({ enrolled: [], waitlist: [], nextSeq: 1 });
+  r.addWaitlisted('a', AT);
+  assert.deepEqual(promoter().promote(r, roomFor(5), [learner('a', ['CS101'])], AT), { promoted: ['a'], removedIneligible: [] });
+  assert.equal(r.seatsFree(5), 4);
+});
+
+test('WaitlistPromoter removes ineligible learners without using a seat on them', () => {
+  const learners = [learner('a', []), learner('b', ['CS101']), learner('c', []), learner('d', ['CS101'])];
+  const r = new Roster({ enrolled: [], waitlist: [], nextSeq: 1 });
+  for (const id of ['a', 'b', 'c', 'd']) r.addWaitlisted(id, AT);
+  assert.deepEqual(promoter().promote(r, roomFor(2), learners, AT), { promoted: ['b', 'd'], removedIneligible: ['a', 'c'] });
+  assert.deepEqual(names(r, 'enrolled'), ['b', 'd']);
+});
+
+test('WaitlistPromoter does nothing when no seat is free, or when capacity is already exceeded', () => {
+  const learners = [learner('a', ['CS101']), learner('x', ['CS101']), learner('y', ['CS101'])];
+  const r = new Roster({ enrolled: [], waitlist: [], nextSeq: 1 });
+  r.addEnrolled('x', AT);
+  r.addEnrolled('y', AT);
+  r.addWaitlisted('a', AT);
+  assert.deepEqual(promoter().promote(r, roomFor(2), learners, AT), { promoted: [], removedIneligible: [] });
+  assert.deepEqual(promoter().promote(r, roomFor(1), learners, AT), { promoted: [], removedIneligible: [] });
+  assert.deepEqual(names(r, 'waitlist'), ['a'], 'the waitlist is untouched');
+});
+
+test('WaitlistPromoter with an empty waitlist promotes nobody', () => {
+  const r = new Roster({ enrolled: [], waitlist: [], nextSeq: 1 });
+  assert.deepEqual(promoter().promote(r, roomFor(2), [], AT), { promoted: [], removedIneligible: [] });
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEnrollmentService } from '../src/composition.ts';
-import { FakeStore, PassThroughLock, FixedClock } from './helpers/fakes.ts';
+import { FakeStore, PassThroughLock, TimeoutLock, FixedClock } from './helpers/fakes.ts';
 
 function setup() {
   const store = new FakeStore();
@@ -178,4 +178,84 @@ test('14. data is loaded inside the lock and status never saves', async () => {
   const saves = store.saveCount;
   await service.status();
   assert.equal(store.saveCount, saves);
+});
+
+test('15. a lock that times out returns LOCK_TIMEOUT for every operation and touches nothing (AC5)', async () => {
+  const store = new FakeStore();
+  let loads = 0;
+  for (const name of ['loadOffering', 'loadLearners', 'loadState'] as const) {
+    (store as any)[name] = async () => { loads += 1; return {}; };
+  }
+  const service = createEnrollmentService({ config: store, state: store, lock: new TimeoutLock(), clock: new FixedClock() });
+  for (const result of [await service.enroll('alice'), await service.drop('alice'), await service.status()]) {
+    assert.equal(result.ok, false);
+    assert.equal(result.code, 'LOCK_TIMEOUT');
+    assert.equal(typeof result.message, 'string');
+  }
+  assert.equal(loads, 0, 'nothing may be loaded without the lock');
+  assert.equal(store.saveCount, 0);
+});
+
+test('16. invalid IDs are rejected before the lock is taken', async () => {
+  const store = new FakeStore();
+  const service = createEnrollmentService({ config: store, state: store, lock: new TimeoutLock(), clock: new FixedClock() });
+  assert.equal((await service.enroll('a b')).code, 'INVALID_REQUEST');
+  assert.equal((await service.drop('')).code, 'INVALID_REQUEST');
+});
+
+test('17. several free seats (capacity raised in the file): one drop fills all of them in FIFO order', async () => {
+  const { store, service } = setup();
+  await fill(service);
+  for (const id of ['carol', 'dave', 'frank']) await service.enroll(id);
+  store.offering.capacity = 4; // offering is re-read on every operation
+  const r = await service.drop('alice');
+  assert.deepEqual(r, { ok: true, code: 'DROPPED', learnerId: 'alice', promoted: 'carol', alsoPromoted: ['dave', 'frank'], removedIneligible: [] });
+  assert.deepEqual(store.state.enrolled.map((e) => e.learnerId), ['bob', 'carol', 'dave', 'frank']);
+  assert.equal(store.state.waitlist.length, 0);
+  checkInvariants(store);
+});
+
+test('18. several free seats with an ineligible learner in the middle of the waitlist', async () => {
+  const { store, service } = setup();
+  await fill(service);
+  for (const id of ['carol', 'dave', 'frank']) await service.enroll(id);
+  store.offering.capacity = 3;
+  store.learners.find((l) => l.learnerId === 'dave')!.completedCourses = [];
+  const r = await service.drop('alice'); // enrolled 1, capacity 3: two seats free
+  assert.equal(r.promoted, 'carol');
+  assert.deepEqual(r.alsoPromoted, ['frank']);
+  assert.deepEqual(r.removedIneligible, ['dave']);
+  assert.deepEqual(store.state.enrolled.map((e) => e.learnerId), ['bob', 'carol', 'frank']);
+  checkInvariants(store);
+});
+
+test('19. capacity lowered in the file: a drop that leaves the course at or over capacity promotes nobody', async () => {
+  const { store, service } = setup();
+  await fill(service);
+  await service.enroll('carol');
+  store.offering.capacity = 1; // two enrolled, capacity one
+  const r = await service.drop('alice');
+  assert.equal(r.code, 'DROPPED');
+  assert.equal(r.promoted, null);
+  assert.equal(store.state.enrolled.length, 1);
+  assert.deepEqual(store.state.waitlist.map((w) => w.learnerId), ['carol']);
+});
+
+test('20. enrolling while over capacity joins the waitlist', async () => {
+  const { store, service } = setup();
+  await fill(service);
+  store.offering.capacity = 1;
+  assert.equal((await service.enroll('carol')).code, 'WAITLISTED');
+});
+
+test('21. waitlist positions and seq keep increasing across promotions and removals', async () => {
+  const { store, service } = setup();
+  await fill(service);
+  await service.enroll('carol');
+  await service.enroll('dave');
+  await service.drop('alice'); // carol promoted, dave stays
+  assert.equal((await service.enroll('frank')).position, 2);
+  const seqs = store.state.waitlist.map((w) => w.seq);
+  assert.deepEqual(seqs, [...seqs].sort((a, b) => a - b));
+  assert.ok(seqs.every((q) => q < store.state.nextSeq));
 });

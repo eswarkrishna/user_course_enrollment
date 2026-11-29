@@ -34,3 +34,10 @@ export class PassThroughLock implements Lock {
 export class FixedClock implements Clock {
   now(): string { return '2026-01-01T00:00:00.000Z'; }
 }
+
+// A lock that fails the way the real file lock does when it cannot be acquired in time.
+export class TimeoutLock implements Lock {
+  async withLock<T>(_fn: () => Promise<T>): Promise<T> {
+    throw Object.assign(new Error('Could not get the lock in time.'), { code: 'LOCK_TIMEOUT' });
+  }
+}

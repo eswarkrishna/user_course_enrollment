@@ -21,6 +21,11 @@ export class DropHandler {
     roster.removeEnrolled(id);
     const { promoted, removedIneligible } = this.promoter.promote(roster, ctx.offering, ctx.learners, this.clock.now());
     await this.repository.saveState(roster.toState());
-    return { ok: true, code: 'DROPPED', learnerId: id, promoted, removedIneligible };
+    // Normally one seat frees, so one learner is promoted. If the offering's capacity was raised in the file,
+    // several seats can be free; `promoted` is then the earliest learner and `alsoPromoted` lists the rest.
+    const result: Result = { ok: true, code: 'DROPPED', learnerId: id, promoted: promoted[0] ?? null };
+    if (promoted.length > 1) result.alsoPromoted = promoted.slice(1);
+    result.removedIneligible = removedIneligible;
+    return result;
   }
 }
