@@ -289,3 +289,36 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 - **AI response / summary:** Rewrote the PR #3 description using the new template's structure: attribution lines unchanged at the top, summary with task and spec links, what changed (TypeScript and class redo, review fixes, CI, PR template, specs), checklist, verification with the real test and CI results, notes and deviations, and what is next.
 - **Disposition:** Accepted (done as asked).
 - **Verification:** Compared every number in the description (39 tests, 21 service tests, 14 unit tests, 3 seed tests, CI jobs) with the test output and the check runs, and confirmed the first two lines match the attribution lines of PR #1.
+
+## 31. 2026-11-29 19:03 UTC
+
+> for pr
+
+- **AI response / summary:** The user clarified that entry 30 ("also update the description properly") refers to the PR description. No change to the plan; the PR #3 description rewrite continued.
+- **Disposition:** Accepted (clarification only).
+- **Verification:** Not applicable (no code or doc change); see entry 30 for the description check.
+
+## 32. 2026-11-29 19:06 UTC
+
+> prompt log u can push all at once thats fine
+
+- **AI response / summary:** Confirmed that `PROMPTS.md` entries can be batched and pushed together with the next change instead of one push per prompt. Entries 31 and 32 were held locally until then.
+- **Disposition:** Accepted (user's decision, lowers token cost).
+- **Verification:** Not applicable (process decision). The batch push is checked byte for byte against the local file.
+
+## 33. 2026-11-29 19:07 UTC
+
+> ok
+
+- **AI response / summary:** Read as an acknowledgement of the PR #3 merge notice, not as approval to start B3. Asked the user to say "B3" to start it.
+- **Disposition:** Not applicable (no AI suggestion applied).
+- **Verification:** Not applicable.
+
+## 34. 2026-11-29 19:07 UTC
+
+> B3
+
+- **User confirmation:** "B3" approves starting build task B3 (file store and lock), after PR #3 (B2) was merged. Only B3 was started; B4 was not.
+- **AI response / summary:** Implemented B3 (spec 03) tests first, in two chunks. Chunk 1: `test/fileStore.test.ts` (39 tests: empty and round-trip state, no `.tmp` files, valid state with seq gaps, 32 table-driven corrupt-state cases covering validation rules 1-9, config edits re-read between calls, invalid seed files) was run before any code existed and failed to load. Then `src/store/FileConfigSource.ts` and `src/store/FileStateRepository.ts` (full validation, atomic temp-file-then-rename save, state file never modified on corruption). Chunk 2: `test/fileLock.test.ts` (11 tests: spec tests 7-15 and 17, with test 15 split into stale-guard and fresh-guard cases; test 16 is checked by a leftover-file check inside each test) failed to load first, then `src/store/FileLock.ts` (exclusive `wx` lock file with owner token, safe stale-lock takeover under a guard file with re-check, release only if the token still matches, delete retry on `EPERM`, `EBUSY`, `EACCES`). Ticked B3 in `tasks.md`.
+- **Disposition:** Accepted (written as specified). Small edits: tests 13 and 15b use a larger `staleMs` or `guardStaleMs` than the spec's example values, because with `staleMs: 100` and `timeoutMs: 300` the replaced lock would itself become stale and be taken over before the timeout, so the expected `LOCK_TIMEOUT` could not happen. The `FileStateRepository` reads `offering.json` through `FileConfigSource` for the capacity rule.
+- **Verification:** `npm test` on Node 22.23.5: 89 of 89 pass (50 new tests, 39 from B1-B2). Tests 13 and 14 passed 10 runs in a row. `npm run typecheck` clean. Windows behavior is only checked by CI (windows-latest jobs) on the PR. No real concurrent-process test yet (that is B5).
