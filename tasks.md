@@ -18,7 +18,7 @@ All tasks for the course enrollment project, in build order. Update the checkbox
 | ID | Task | Spec | Depends on | Status | AC |
 |----|------|------|-----------|--------|----|
 | B1 | Scaffold, test runner, and synthetic seed data | [01](specs/01-scaffold-seed.md) | A6 | [x] | 6 |
-| B2 | Core service: enroll, drop, status rules with in-memory fakes | [02](specs/02-core-service.md) | B1 | [ ] | 1, 2, 3, 4, 5, 6 |
+| B2 | Core service: enroll, drop, status rules with in-memory fakes | [02](specs/02-core-service.md) | B1 | [x] | 1, 2, 3, 4, 5, 6 |
 | B3 | File store (atomic state file) and exclusive file lock | [03](specs/03-file-store-lock.md) | B1 | [ ] | 5, 6 |
 | B4 | CLI: `enroll`, `drop`, `status` | [04](specs/04-cli.md) | B2, B3 | [ ] | 1-5, 6 |
 | B5 | Concurrency tests with parallel child processes | [05](specs/05-concurrency-tests.md) | B4 | [ ] | 2, 3, 5, 6 |
