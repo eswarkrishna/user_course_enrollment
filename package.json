@@ -8,11 +8,11 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test",
-    "start": "node src/cli.ts",
-    "demo": "node scripts/demo.ts",
-    "smoke": "node scripts/smoke.ts",
-    "reset": "node scripts/reset.ts",
+    "test": "node scripts/check-node.mjs && node --test",
+    "start": "node scripts/check-node.mjs && node src/cli.ts",
+    "demo": "node scripts/check-node.mjs && node scripts/demo.ts",
+    "smoke": "node scripts/check-node.mjs && node scripts/smoke.ts",
+    "reset": "node scripts/check-node.mjs && node scripts/reset.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

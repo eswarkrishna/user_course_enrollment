@@ -159,7 +159,8 @@ Edit `data/learners.json` (the tool re-reads it on every command). Example: remo
   {"ok":false,"code":"STATE_CORRUPT","message":"The state file <data folder>/state.json could not be read. It has not been changed. See the runbook section on STATE_CORRUPT.","reason":"state file is not valid JSON"}
   ```
 - **`UNKNOWN_LEARNER`**: spelling, or the learner is missing from `learners.json`.
-- **Wrong Node version**: install Node 22.18 or newer, open a new terminal, check `node --version`.
+- **Wrong Node version**: `npm test`, `npm start`, `npm run smoke`, `demo` and `reset` stop with `Node 22.18 or newer is required; found X` (X is your version). Install Node 22.18 or newer (current 22 LTS from nodejs.org), open a new terminal, check `node --version`.
+  Without this guard, an old Node fails with `Unknown file extension ".ts"` or a test run that finds 0 tests.
 - **Permission denied / folder not writable**: `npm run smoke` shows it; use a folder you can write to via `ENROLLMENT_DATA_DIR`.
 - **Windows**: use PowerShell; put paths with spaces in quotes.
 
