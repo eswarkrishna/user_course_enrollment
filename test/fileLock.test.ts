@@ -171,3 +171,53 @@ test('17 release retries a delete that fails with EPERM', async () => {
   assert.equal(failures, 2);
   assert.deepEqual(leftovers(dir), []);
 });
+
+// Windows can briefly refuse to open the lock file (EPERM) while the previous owner's delete is still finishing.
+function failOpenWith(code: string, times: number) {
+  const real = fsp.open.bind(fsp);
+  let left = times;
+  const spy = mock.method(fsp, 'open', ((...args: Parameters<typeof fsp.open>) => {
+    if (left > 0 && String(args[0]).endsWith('state.json.lock')) {
+      left--;
+      return Promise.reject(Object.assign(new Error(`${code}: simulated`), { code }));
+    }
+    return real(...args);
+  }) as typeof fsp.open);
+  return spy;
+}
+
+for (const code of ['EPERM', 'EBUSY', 'EACCES']) {
+  test(`${code} while opening the lock is retried and then succeeds`, async () => {
+    const dir = tempDir();
+    const spy = failOpenWith(code, 3);
+    try {
+      const result = await new FileLock(dir, quick).withLock(async () => 'ok');
+      assert.equal(result, 'ok');
+      assert.deepEqual(leftovers(dir), []);
+    } finally {
+      spy.mock.restore();
+    }
+  });
+}
+
+test('EPERM that never clears ends in LOCK_TIMEOUT, not a hang or a raw error', async () => {
+  const dir = tempDir();
+  const spy = failOpenWith('EPERM', Infinity);
+  try {
+    const started = Date.now();
+    await assert.rejects(new FileLock(dir, quick).withLock(async () => 'never'), { code: 'LOCK_TIMEOUT' });
+    assert.ok(Date.now() - started < 2000);
+  } finally {
+    spy.mock.restore();
+  }
+});
+
+test('an unrelated open error (ENOSPC) is still thrown at once', async () => {
+  const dir = tempDir();
+  const spy = failOpenWith('ENOSPC', 1);
+  try {
+    await assert.rejects(new FileLock(dir, quick).withLock(async () => 'never'), { code: 'ENOSPC' });
+  } finally {
+    spy.mock.restore();
+  }
+});

@@ -18,6 +18,9 @@ interface Snapshot {
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+// Windows can briefly refuse to open a file whose delete is still finishing.
+const TRANSIENT_OPEN_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+type CreateResult = 'created' | 'exists' | 'busy';
 const errCode = (err: unknown): string | undefined => (err as { code?: string } | null)?.code;
 
 export class FileLock implements Lock {
@@ -59,8 +62,12 @@ export class FileLock implements Lock {
     const deadline = Date.now() + this.timeoutMs;
     const token = crypto.randomBytes(12).toString('hex');
     for (;;) {
-      if (await this.tryCreate(this.lockPath, JSON.stringify({ pid: process.pid, token, createdAt: new Date().toISOString() }))) {
-        return token;
+      const created = await this.tryCreate(this.lockPath, JSON.stringify({ pid: process.pid, token, createdAt: new Date().toISOString() }));
+      if (created === 'created') return token;
+      if (created === 'busy') {
+        if (Date.now() >= deadline) throw this.timeout(this.lockPath);
+        await sleep(this.retryMs);
+        continue;
       }
       const snapshot = await this.snapshot();
       if (snapshot === null) continue; // lock vanished: compete again at once
@@ -74,13 +81,15 @@ export class FileLock implements Lock {
     }
   }
 
-  // Creates the file with 'wx'. Returns false when it already exists.
-  private async tryCreate(file: string, content: string): Promise<boolean> {
+  // Creates the file with 'wx'. 'exists' when it is already there; 'busy' when the OS refused briefly (retry).
+  private async tryCreate(file: string, content: string): Promise<CreateResult> {
     let handle;
     try {
       handle = await fs.open(file, 'wx');
     } catch (err) {
-      if (errCode(err) === 'EEXIST') return false;
+      const code = errCode(err);
+      if (code === 'EEXIST') return 'exists';
+      if (code !== undefined && TRANSIENT_OPEN_CODES.has(code)) return 'busy';
       throw err;
     }
     try {
@@ -88,7 +97,7 @@ export class FileLock implements Lock {
     } finally {
       await handle.close();
     }
-    return true;
+    return 'created';
   }
 
   private async snapshot(): Promise<Snapshot | null> {
@@ -122,7 +131,13 @@ export class FileLock implements Lock {
 
   private async acquireGuard(deadline: number): Promise<void> {
     for (;;) {
-      if (await this.tryCreate(this.guardPath, String(process.pid))) return;
+      const created = await this.tryCreate(this.guardPath, String(process.pid));
+      if (created === 'created') return;
+      if (created === 'busy') {
+        if (Date.now() >= deadline) throw this.timeout(this.guardPath);
+        await sleep(this.retryMs);
+        continue;
+      }
       try {
         const stat = await fs.stat(this.guardPath);
         if (Date.now() - stat.mtimeMs > this.guardStaleMs) {
