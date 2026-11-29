@@ -6,7 +6,7 @@ New to running it? Use the [support runbook](docs/SUPPORT_RUNBOOK.md).
 
 ## Run
 
-Needs Node 22.18 or newer (`node --version`). The app has no runtime dependencies; `npm ci` installs only dev tools (TypeScript, Node types).
+Needs Node 22.18 or newer (`node --version`). On an older Node, every npm script stops at once with `Node 22.18 or newer is required; found X`. The app has no runtime dependencies; `npm ci` installs only dev tools (TypeScript, Node types).
 
 ```
 npm ci

@@ -26,7 +26,7 @@ const message = (err: unknown): string => (err instanceof Error ? err.message : 
 // 1. Node version
 const [major, minor] = process.versions.node.split('.').map(Number);
 if (major > 22 || (major === 22 && minor >= 18)) report('PASS', `Node version ${process.version} (22.18 or newer needed)`);
-else report('FAIL', `Node version ${process.version} is too old`, 'install Node 22 LTS from nodejs.org, then run this check again.');
+else report('FAIL', `Node version ${process.version} is too old`, 'install Node 22.18 or newer (the current 22 LTS) from nodejs.org, then run this check again.');
 
 // 2. Seed files
 let seedOk = false;
