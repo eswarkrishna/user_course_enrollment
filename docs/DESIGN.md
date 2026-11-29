@@ -11,7 +11,7 @@ Status: draft for review. No implementation exists yet. Scope: one course offeri
 | P3 | Ineligible learner requesting enrollment | Rejected with `PREREQUISITE_NOT_MET`. They are never enrolled or waitlisted. |
 | P4 | Ineligible learner at promotion | Eligibility is re-checked when a seat opens. An ineligible waitlisted learner is **removed** from the waitlist (not skipped and kept), and the next learner in FIFO order is checked. |
 | P5 | Seat opening | Promotion happens only as part of a drop of an enrolled learner. No other event promotes. |
-| P6 | Enrolling once | A learner cannot be enrolled or waitlisted twice (`ALREADY_ENROLLED`, `ALREADY_WAITLISTED`). *Assumption to confirm:* a learner who dropped, or was removed at promotion, may request enrollment again as a new request. |
+| P6 | Enrolling once | A learner cannot be enrolled or waitlisted twice (`ALREADY_ENROLLED`, `ALREADY_WAITLISTED`). *Confirmed by the user:* a learner who dropped, or was removed at promotion, may request enrollment again as a new request. |
 | P7 | Drop | Only enrolled learners can drop. A waitlisted learner cannot be "dropped". Anyone not enrolled gets `NOT_ENROLLED` and nothing changes. |
 | P8 | Order | The waitlist is strictly FIFO by join order. Position is never changed. |
 
@@ -97,7 +97,7 @@ The lock is released in a `finally`, so an error never leaves it held. Validatio
 
 | AC | Requirement | Tests |
 |----|-------------|-------|
-| 1 | Enroll when capacity remains and prerequisites met | Enroll with free seat returns `ENROLLED`; capacity edge (last seat). |
+| 1 | Enroll when capacity remains and prerequisites met | Enroll with free seat returns `ENROLLED`; capacity edge (last seat); re-enrollment after a drop and after removal at promotion succeeds. |
 | 2 | Waitlist once when full; no duplicates | Full course returns `WAITLISTED` with position; repeat enroll returns `ALREADY_WAITLISTED`; repeat after enrolled returns `ALREADY_ENROLLED`; state has no duplicate records. |
 | 3 | Drop promotes earliest eligible | Drop with a waitlist promotes the head; promotion order matches join order across several drops. |
 | 4 | Ineligible not enrolled or promoted; policy applied consistently | Ineligible request rejected (P3); ineligible head removed at promotion and next learner promoted (P4); removed learner is no longer waitlisted. |
@@ -109,5 +109,4 @@ Tests use Node's built-in test runner against a temp state file, so there are no
 
 ## 8. Open points
 
-- P6 re-enrollment after a drop or removal (assumed allowed).
 - Whether `status` should expose per-learner eligibility (currently no).
