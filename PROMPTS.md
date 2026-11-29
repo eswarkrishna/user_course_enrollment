@@ -233,5 +233,30 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 
 - **User confirmation:** "B2" approves starting build task B2 (core service), after PR #2 (B1) was merged. Only B2 was started; B3 was not.
 - **AI response / summary:** Implemented B2 (spec 02) tests first. Wrote `test/helpers/fakes.js` (in-memory store that counts `saveState` calls, pass-through lock, fixed clock) and `test/core.test.js` (14 tests covering AC1-5 and the in-process part of AC6: capacity, full, duplicates, FIFO promotion, removal of ineligible waitlisted learners at promotion, re-enrollment, invalid and repeated drops, check order, `STATE_CORRUPT`, lock use, and no save on status). Ran them with no service file: the new test file failed to load. Then wrote `src/core/enrollmentService.js` with `enroll`, `drop` and `status` exactly as the spec's check order and result shapes. Ticked B2 in `tasks.md`.
-- **Disposition:** Accepted (written as specified). Small additions beyond the spec: test 14 checks that data is loaded inside the lock; messages are short plain sentences (friendlier text is task B6).
+- **Disposition:** Accepted (written as specified). Small additions beyond the spec: test 14 checks that data is loaded inside the lock; messages are short plain sentences (friendlier text is task B6). Later replaced by the TypeScript version after the review in entries 25-27.
 - **Verification:** `npm test` before the service existed: new test file failed to load (4 seed tests passed, 1 file failed). After: 18 of 18 passed (3 seed tests, 14 core tests, and 1 for the helper file, which the runner also loads as a test file and which holds no tests). Checked by grep that the service has no `fs`, `process` or `require`. Run locally on Node 22, not Node 20.
+
+## 25. 2026-11-29 18:38 UTC (PR #3 review comment on `src/core/enrollmentService.js`, line 8)
+
+> This file is not following solid principles and class design. Why are we using js instead of ts
+
+- **AI response / summary:** Explained that the service was plain JavaScript because "NodeJs" was read as "no build step, no dependencies", an assumption that should have been asked, and that the single factory function mixed ID validation, eligibility, enroll rules, drop-and-promote rules and error mapping, which breaks single responsibility. Proposed TypeScript plus small classes behind interfaces and asked the user to choose, because the change affects every remaining task.
+- **Disposition:** Accepted (the reviewer's criticism was correct on both points).
+- **Verification:** None for this step (a question and proposal only); see entries 26 and 27.
+
+## 26. 2026-11-29 18:38 UTC (decision card answer)
+
+> Chose "TypeScript and SOLID classes" on the decision card asking "How should I act on your review comment about TypeScript and SOLID class design?"
+
+- **AI response / summary:** Updated `docs/DESIGN.md` (section 4 now describes the class design and TypeScript rules; header notes Node 22 LTS), `specs/01-scaffold-seed.md` (adds `tsconfig.json`, `typecheck` script, `"type": "module"`), `specs/02-core-service.md` (classes, ports and tests rewritten) and `specs/README.md` (new conventions and a note that specs 03-07 are updated when their task starts). Chose Node 22.18+ so Node can run `.ts` files without a build step; dropped Node 20 because it is end of life.
+- **Disposition:** Accepted (user chose option A, my recommendation). Edited my own earlier plan: specs 03-07 were not rewritten yet, to save effort, and are covered by a reading note in the specs index.
+- **Verification:** Checked that type stripping works with `node --test` on Node 22.23.5 with a throwaway file before writing the specs; grep for leftover `.js`, `Node 20` and `CommonJS` in the updated files found only the intentionally untouched specs.
+
+## 27. 2026-11-29 18:44 UTC
+
+> ok go ahead
+
+- **User confirmation:** "ok go ahead" approves the class layout and the redo of B2 in TypeScript.
+- **AI response / summary:** Redid B2 tests first. New TypeScript tests (`test/seed.test.ts`, `test/helpers/fakes.ts`, `test/core.test.ts` with 14 tests, `test/coreUnits.test.ts` with 6 unit tests for `LearnerIdValidator`, `PrerequisiteEligibilityPolicy`, `Roster` and `WaitlistPromoter`) were run before any class existed: 2 test files failed to load. Then wrote `src/core/` (`types.ts`, `ports.ts`, `EligibilityPolicy.ts`, `LearnerIdValidator`, `PrerequisiteEligibilityPolicy`, `Roster`, `WaitlistPromoter`, `TransactionRunner`, `EnrollHandler`, `DropHandler`, `StatusHandler`, `EnrollmentService`) and `src/composition.ts`, plus `tsconfig.json`, TypeScript `package.json` with pinned dev dependencies and a lockfile. Removed the four JavaScript files.
+- **Disposition:** Accepted with one deviation from spec 02 that I noted: the ID format is checked in `EnrollmentService` before the lock is taken (so a bad ID never touches storage), not inside each handler. Spec 02 is to be updated for this with spec 03.
+- **Verification:** `npm test`: 24 of 24 passed (3 seed, 14 core, 6 unit, 1 for the helper file that the runner also loads). `npm run typecheck` (`tsc --noEmit`, strict, erasable syntax only): no errors. `grep` found no `node:` imports, `process`, `require` or store imports under `src/core/`. Run on Node 22.23.5.
