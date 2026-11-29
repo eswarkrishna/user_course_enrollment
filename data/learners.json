@@ -1,0 +1,8 @@
+[
+  { "learnerId": "alice", "completedCourses": ["CS101"] },
+  { "learnerId": "bob", "completedCourses": ["CS101", "MATH101"] },
+  { "learnerId": "carol", "completedCourses": ["CS101"] },
+  { "learnerId": "dave", "completedCourses": ["CS101"] },
+  { "learnerId": "erin", "completedCourses": [] },
+  { "learnerId": "frank", "completedCourses": ["CS101"] }
+]
