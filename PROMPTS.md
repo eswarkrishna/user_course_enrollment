@@ -160,3 +160,17 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 - **AI response / summary:** Created `tasks.md` at the repo root: Part A (planning and documentation, all done) and Part B (implementation tasks B1-B11 in build order, with 07a-07e as B6-B10 before the README task B11). Each task has an ID, title, spec link, dependencies, a status checkbox, and the acceptance criteria it covers. Added the parallel-work order and a project definition of done.
 - **Disposition:** Pending user review.
 - **Verification:** Checked that every spec section (01-07, including 07a-07e) appears exactly once, that dependencies match `specs/README.md`, and that every acceptance criterion 1-7 is covered by at least one task. Nothing executable yet.
+
+## 18. 2026-11-29 18:12 UTC (PR #1 review comment on `specs/05-concurrency-tests.md`)
+
+> Spec 05 requires parallel drops to promote FIFO waitlist entries, but two simultaneous drops may produce a different set of promoted learners than serial drops, depending on lock acquisition order.
+>
+> The implementation can remain correct as long as lock order determines FIFO promotion order. The spec should explicitly require:
+>
+> Lock acquisition, rather than process start order, determines interleaving.
+> Promotion always uses the current waitlist head after each seat opens.
+> Tests assert invariant preservation rather than a process-start-order mapping.
+
+- **AI response / summary:** Added an "Interleaving rules" section to spec 05 with the three requirements, and rewrote tests 3 and 4 to match. Test 3 now asserts the set of promoted learners equals the first two waitlist entries from before the drops, each promoted learner appears in exactly one result, and promoted learners keep their waitlist order in the final `enrolled` list; it no longer says which drop promoted which learner. Test 4 adds that `seq` strictly increases along the waitlist. Note: with two seats opening, the promoted set is the same as serial drops (the first two entries); only which drop promoted whom depends on lock order, and the spec now says so.
+- **Disposition:** Accepted (the reviewer's three points adopted as written, with the added observation about the promoted set).
+- **Verification:** Re-read spec 05 against the review comment and the design's locked flow; nothing executable yet.
