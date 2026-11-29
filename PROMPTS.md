@@ -4,6 +4,13 @@ This file records every prompt the user has given for this project, verbatim, in
 
 **Convention (append-only):** add new entries at the bottom with the next number. Never edit or delete earlier prompts; if a prior note needs correcting, add a clarification in a new entry's note.
 
+**Entry fields (from entry 7 onward, to satisfy the acceptance criterion on recording AI use):** each entry has the verbatim prompt, then:
+- **AI response / summary:** what the AI produced or proposed.
+- **Disposition:** accepted, edited, or rejected, with the reason.
+- **Verification:** how the resulting work was checked (tests run, manual check, review).
+
+Entries 1-6 were recorded before this format was adopted and keep their original `Done:` note.
+
 ---
 
 ## 1. 2026-11-29 17:06 UTC (project topic)
@@ -47,3 +54,24 @@ This file records every prompt the user has given for this project, verbatim, in
 > Answer 1 :- a 2 :- OK as a Placeholder 3:- yes 4. you can use default config and completed courses for time being as synthetic data 5. sure. Hope this answers your question
 
 **Done:** Recorded the answers to the follow-up questions. Still no implementation; waiting for the acceptance criteria.
+
+## 7. 2026-11-29 17:28 UTC
+
+> Here is the acceptance criteria :- "Enrollment succeeds when capacity remains and the learner satisfies the stated prerequisite rule.
+> 2. When full, an eligible learner joins the waitlist once; duplicate enrollment requests do not create duplicate
+> records.
+> 3. Dropping an enrolled learner opens a seat and promotes the earliest eligible waitlisted learner according to
+> the documented eligibility policy.
+> 4. An ineligible learner is not enrolled or promoted. The documented policy for skipping or retaining that
+> learner is applied consistently.
+> 5. Invalid requests and duplicate drops return clear results without corrupting enrollment, capacity, or waitlist
+> state.
+> 6. Tests cover available capacity, full capacity, duplicate requests, FIFO promotion, prerequisite failure, and
+> invalid or repeated drops. If the starter uses concurrent requests, preserve its transaction or locking pattern
+> and add a focused concurrency test where practical.
+> 7. Use AI for at least one engineering activity. Record the prompts used, relevant AI response or summary,
+> whether each suggestion was accepted, edited, or rejected, and how the resulting work was verified." . Let me know for further questions. Dont implement anything yet.
+
+- **AI response / summary:** Recorded the acceptance criteria; no implementation. Criterion 7 requires AI-use tracking, so this log now carries per-entry fields for it (see header).
+- **Disposition:** Accepted (format change to this log).
+- **Verification:** Header and entry reviewed by reading the file; nothing else to verify yet.
