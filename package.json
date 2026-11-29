@@ -12,6 +12,7 @@
     "start": "node src/cli.ts",
     "demo": "node scripts/demo.ts",
     "smoke": "node scripts/smoke.ts",
+    "reset": "node scripts/reset.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
