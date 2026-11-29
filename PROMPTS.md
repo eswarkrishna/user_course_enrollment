@@ -75,3 +75,11 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 - **AI response / summary:** Recorded the acceptance criteria; no implementation. Criterion 7 requires AI-use tracking, so this log now carries per-entry fields for it (see header).
 - **Disposition:** Accepted (format change to this log).
 - **Verification:** Header and entry reviewed by reading the file; nothing else to verify yet.
+
+## 8. 2026-11-29 17:30 UTC
+
+> Based on your thoughts what will happen when "what happens when an ineligible learner reachesthe front of the queue."
+
+- **AI response / summary:** Pointed out that the earlier answer ("removed and keep position") is ambiguous: removed from the queue, or skipped while keeping their place. Proposed skip-and-retain as the default: when a seat opens, walk the queue in FIFO order, skip anyone who fails the prerequisite check at that moment (they stay in the queue at their original position), and promote the first eligible learner. Asked the user to confirm which reading they meant.
+- **Disposition:** Pending user confirmation.
+- **Verification:** None yet (design discussion only; nothing implemented).
