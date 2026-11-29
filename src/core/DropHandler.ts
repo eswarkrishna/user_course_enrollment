@@ -1,4 +1,5 @@
 import type { Clock, StateRepository } from './ports.ts';
+import { messages } from './messages.ts';
 import { Roster } from './Roster.ts';
 import type { WaitlistPromoter } from './WaitlistPromoter.ts';
 import type { Result, TransactionContext } from './types.ts';
@@ -17,7 +18,7 @@ export class DropHandler {
 
   async handle(ctx: TransactionContext, id: string): Promise<Result> {
     const roster = new Roster(ctx.state);
-    if (!roster.isEnrolled(id)) return { ok: false, code: 'NOT_ENROLLED', message: `${id} is not enrolled.` };
+    if (!roster.isEnrolled(id)) return { ok: false, code: 'NOT_ENROLLED', message: messages.notEnrolled(id) };
     roster.removeEnrolled(id);
     const { promoted, removedIneligible } = this.promoter.promote(roster, ctx.offering, ctx.learners, this.clock.now());
     await this.repository.saveState(roster.toState());
@@ -26,6 +27,7 @@ export class DropHandler {
     const result: Result = { ok: true, code: 'DROPPED', learnerId: id, promoted: promoted[0] ?? null };
     if (promoted.length > 1) result.alsoPromoted = promoted.slice(1);
     result.removedIneligible = removedIneligible;
+    result.message = messages.dropped(id, promoted, removedIneligible);
     return result;
   }
 }

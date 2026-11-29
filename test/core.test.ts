@@ -24,8 +24,8 @@ async function fill(service: ReturnType<typeof setup>['service']): Promise<void>
 
 test('1. enroll with capacity remaining succeeds (AC1)', async () => {
   const { store, service } = setup();
-  assert.deepEqual(await service.enroll('alice'), { ok: true, code: 'ENROLLED', learnerId: 'alice' });
-  assert.deepEqual(await service.enroll('bob'), { ok: true, code: 'ENROLLED', learnerId: 'bob' });
+  assert.deepEqual(await service.enroll('alice'), { ok: true, code: 'ENROLLED', learnerId: 'alice', message: 'alice is enrolled.' });
+  assert.deepEqual(await service.enroll('bob'), { ok: true, code: 'ENROLLED', learnerId: 'bob', message: 'bob is enrolled.' });
   const s = await service.status();
   assert.equal(s.code, 'STATUS');
   assert.equal(s.courseId, 'CS201');
@@ -46,8 +46,8 @@ test('2. ineligible learner is rejected and nothing is saved (AC1)', async () =>
 test('3. full course puts eligible learners on the waitlist in order (AC2)', async () => {
   const { store, service } = setup();
   await fill(service);
-  assert.deepEqual(await service.enroll('carol'), { ok: true, code: 'WAITLISTED', learnerId: 'carol', position: 1 });
-  assert.deepEqual(await service.enroll('dave'), { ok: true, code: 'WAITLISTED', learnerId: 'dave', position: 2 });
+  assert.deepEqual(await service.enroll('carol'), { ok: true, code: 'WAITLISTED', learnerId: 'carol', position: 1, message: 'The course is full. carol is on the waitlist at position 1.' });
+  assert.deepEqual(await service.enroll('dave'), { ok: true, code: 'WAITLISTED', learnerId: 'dave', position: 2, message: 'The course is full. dave is on the waitlist at position 2.' });
   checkInvariants(store);
 });
 
@@ -68,7 +68,7 @@ test('5. drop promotes the earliest waitlisted learner (AC3)', async () => {
   await service.enroll('carol');
   await service.enroll('dave');
   const r = await service.drop('alice');
-  assert.deepEqual(r, { ok: true, code: 'DROPPED', learnerId: 'alice', promoted: 'carol', removedIneligible: [] });
+  assert.deepEqual(r, { ok: true, code: 'DROPPED', learnerId: 'alice', promoted: 'carol', removedIneligible: [], message: 'alice has dropped. carol was promoted from the waitlist.' });
   assert.deepEqual(store.state.waitlist.map((w) => w.learnerId), ['dave']);
   checkInvariants(store);
 });
@@ -209,7 +209,7 @@ test('17. several free seats (capacity raised in the file): one drop fills all o
   for (const id of ['carol', 'dave', 'frank']) await service.enroll(id);
   store.offering.capacity = 4; // offering is re-read on every operation
   const r = await service.drop('alice');
-  assert.deepEqual(r, { ok: true, code: 'DROPPED', learnerId: 'alice', promoted: 'carol', alsoPromoted: ['dave', 'frank'], removedIneligible: [] });
+  assert.deepEqual(r, { ok: true, code: 'DROPPED', learnerId: 'alice', promoted: 'carol', alsoPromoted: ['dave', 'frank'], removedIneligible: [], message: 'alice has dropped. carol was promoted from the waitlist. Also promoted: dave, frank.' });
   assert.deepEqual(store.state.enrolled.map((e) => e.learnerId), ['bob', 'carol', 'dave', 'frank']);
   assert.equal(store.state.waitlist.length, 0);
   checkInvariants(store);
