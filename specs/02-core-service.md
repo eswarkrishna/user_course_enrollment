@@ -1,22 +1,33 @@
 # Spec 02: Core service
 
 ## Goal
-All enrollment rules in one module that knows nothing about files or processes.
+All enrollment rules, in small classes under `src/core/`, that know nothing about files or processes.
 
-## Interface (`src/core/enrollmentService.js`)
-```
-createEnrollmentService({ store, lock, clock }) -> { enroll(id), drop(id), status() }   // all async
-```
-- `store` (injected): `loadOffering()`, `loadLearners()` (array), `loadState()`, `saveState(state)`; all async.
-- `lock`: `withLock(fn)` runs `fn` exclusively and returns its result (async).
-- `clock`: `now()` returns an ISO string.
-- State shape: `{ enrolled: [{learnerId, enrolledAt}], waitlist: [{learnerId, joinedAt, seq}], nextSeq }`. Empty state is `{ enrolled: [], waitlist: [], nextSeq: 1 }`.
-- Every operation runs inside `lock.withLock`, loads offering, learners, and state fresh, and calls `saveState` only when it changes something. A failed request never calls `saveState`.
-- If the store or lock throws an error with a `code` property of `STATE_CORRUPT` or `LOCK_TIMEOUT`, return `{ ok: false, code, message }`. Any other error is rethrown.
+## Interface and class design (all in `src/core/`, TypeScript, see design section 4)
+Types (`types.ts`): `Offering`, `Learner`, `EnrollmentState` (shape below), `ResultCode` (string-literal union of the design's result codes), and `Result` (`{ ok, code, message, ...details }`).
+
+Ports (`ports.ts`, interfaces only, small on purpose):
+- `ConfigSource`: `loadOffering()`, `loadLearners()` (array).
+- `StateRepository`: `loadState()`, `saveState(state)`.
+- `Lock`: `withLock<T>(fn: () => Promise<T>): Promise<T>`.
+- `Clock`: `now(): string` (ISO).
+- `EligibilityPolicy` (`EligibilityPolicy.ts`): `isEligible(learner: Learner | undefined, offering: Offering): boolean`.
+All port methods are async except `Clock.now` and `EligibilityPolicy.isEligible`.
+
+Classes, one responsibility each, each in its own file named after the class:
+- `LearnerIdValidator`: `isValid(id: unknown): boolean` (non-empty string matching `/^[A-Za-z0-9_-]+$/`).
+- `PrerequisiteEligibilityPolicy implements EligibilityPolicy`: true when the learner exists and every offering prerequisite is in `completedCourses`.
+- `Roster`: wraps an `EnrollmentState`. Methods: `isEnrolled(id)`, `isWaitlisted(id)`, `seatsFree(capacity)`, `addEnrolled(id, at)`, `addWaitlisted(id, at)` (assigns `seq` from `nextSeq`, returns the 1-based position), `removeEnrolled(id)`, `takeWaitlistHead()`, `toState()`. It never lets a learner appear twice.
+- `WaitlistPromoter`: `promote(roster, offering, learners, now)` returns `{ promoted: string | null, removedIneligible: string[] }`. While a seat is free and the waitlist is not empty, take the head; eligible learners move to enrolled, ineligible ones are removed and listed.
+- `TransactionRunner`: `run(fn)` runs `fn({ offering, learners, state })` inside `lock.withLock`, loading all three fresh. If the store or lock throws an error whose `code` is `STATE_CORRUPT` or `LOCK_TIMEOUT`, it returns `{ ok: false, code, message }`; any other error is rethrown.
+- `EnrollHandler`, `DropHandler`, `StatusHandler`: one `handle(id)` (status takes no argument) each, holding the rules below. They get their collaborators through the constructor.
+- `EnrollmentService`: facade with async `enroll(id)`, `drop(id)`, `status()` that call the handlers through the `TransactionRunner`.
+Constructors take collaborators as normal parameters assigned to fields (no parameter properties, so Node can run the files). State shape: `{ enrolled: [{learnerId, enrolledAt}], waitlist: [{learnerId, joinedAt, seq}], nextSeq }`. Empty state is `{ enrolled: [], waitlist: [], nextSeq: 1 }`.
+- Every operation runs inside the lock, loads offering, learners, and state fresh, and calls `saveState` only when it changes something. A failed request never calls `saveState`.
 
 ## Behaviors
-**Valid ID:** non-empty string matching `/^[A-Za-z0-9_-]+$/`, else `INVALID_REQUEST`.
-**Eligible:** the learner exists in learners and every offering prerequisite is in their `completedCourses`.
+**Valid ID:** `LearnerIdValidator`, else `INVALID_REQUEST`.
+**Eligible:** `PrerequisiteEligibilityPolicy`.
 
 **enroll(id)** checks in this order, first failure wins:
 1. invalid ID: `INVALID_REQUEST`
@@ -36,10 +47,10 @@ createEnrollmentService({ store, lock, clock }) -> { enroll(id), drop(id), statu
 **status():** return `{ ok: true, code: 'STATUS', courseId, capacity, seatsUsed, enrolled: [ids], waitlist: [ids in order] }`. Never saves.
 
 ## Non-goals
-No file access, no CLI parsing, no promotion on any event other than `drop`, no policy options.
+No file access, no CLI parsing, no promotion on any event other than `drop`, no policy options (one eligibility class only, per the design).
 
-## Test cases (write first) in `test/core.test.js`, using in-memory fakes
-Fakes: store holds objects in memory and counts `saveState` calls; lock just runs `fn`; clock returns a fixed string. Use the seed offering (capacity 2, prerequisite `CS101`) and seed learners.
+## Test cases (write first) in `test/core.test.ts`, using in-memory fakes (and small unit tests for `LearnerIdValidator`, `PrerequisiteEligibilityPolicy`, `Roster`, `WaitlistPromoter` in `test/coreUnits.test.ts`)
+Fakes (typed to the ports): an in-memory `ConfigSource` and `StateRepository` that count `saveState` calls; a `Lock` that just runs `fn`; a `Clock` returning a fixed string. Tests build the service through the same wiring as `composition.ts` but with fakes. Use the seed offering (capacity 2, prerequisite `CS101`) and seed learners.
 1. AC1: enroll `alice` returns `ENROLLED`; enroll `bob` (last seat) returns `ENROLLED`; status shows both.
 2. AC1: enroll `erin` returns `PREREQUISITE_NOT_MET` and `saveState` was not called.
 3. AC2: with 2 enrolled, `carol` returns `WAITLISTED` position 1, `dave` position 2.
@@ -59,7 +70,7 @@ Fakes: store holds objects in memory and counts `saveState` calls; lock just run
 AC 1, 2, 3, 4, 5 and the in-process part of 6.
 
 ## Files to touch
-`src/core/enrollmentService.js`, `test/core.test.js`, `test/helpers/fakes.js`.
+`src/core/*.ts` (files named above), `test/core.test.ts`, `test/coreUnits.test.ts`, `test/helpers/fakes.ts`.
 
 ## Definition of done
-All tests above pass; no `fs`, `process`, or `require` of store modules inside the service; no result code outside the design's list.
+All tests above pass; `npm run typecheck` passes; no `fs`, `process`, or import of store modules inside `src/core/`; `src/core/` depends only on the ports; every class has one responsibility; no result code outside the design's list.
