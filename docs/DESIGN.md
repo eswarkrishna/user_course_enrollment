@@ -103,11 +103,14 @@ The lock is released in a `finally`, so an error never leaves it held.
 
 ## 6. Lock, crash safety, and state-file edge cases
 
-- **Stale lock:** a lock file is treated as stale only if it is older than 30 seconds. Until then a waiting process retries and finally returns `LOCK_TIMEOUT` with a message that names the lock file. A stale lock is removed and re-acquired with the same `wx` create, so two processes cannot both take it.
-- **Crash safety:** state is only ever replaced by an atomic rename, so a crash leaves either the old or the new state, never a partial one. A crash while holding the lock leaves a lock file that expires after 30 seconds.
+- **Lock file:** `state.json.lock` is created with the `wx` flag, so creation is atomic. It holds the owner's process ID and a random token. On release the owner deletes it only if the file still holds its own token.
+- **Stale lock:** a lock file is stale only if it is older than 30 seconds. Until then a waiting process retries and finally returns `LOCK_TIMEOUT` with a message that names the lock file.
+- **Safe takeover:** a blind delete of a stale lock is unsafe, because another process may remove it and create a new live lock in between. So a takeover takes a short-lived guard file (`state.json.lock.guard`), re-reads the lock, and deletes it only if its modification time and content are unchanged from the snapshot that showed it was stale. Then every process competes again through the normal atomic create. Details and tests are in spec 03.
+- **Windows and Linux:** deletes are retried briefly on `EPERM`, `EBUSY`, and `EACCES`, because Windows can refuse a delete while another handle touches the file.
+- **Crash safety:** state is only ever replaced by an atomic rename, so a crash leaves either the old or the new state, never a partial one. A crash while holding the lock leaves a lock file that becomes stale after 30 seconds.
 - **Missing state file:** treated as an empty state (nothing enrolled, empty waitlist, `nextSeq` 1) and created on the first write.
-- **Corrupt state file:** the operation fails with a clear error and the file is **never overwritten**, so nothing is lost.
-- **Limits:** locking is for processes on one machine and one local disk. Network drives are not supported.
+- **Corrupt state file:** `loadState` validates the whole file (structure, required fields, unique IDs, `nextSeq`, waitlist `seq` order, capacity; rules in spec 03). On any failure the operation returns `STATE_CORRUPT` and the file is **never overwritten**, so nothing is lost.
+- **Limits:** locking is for processes on one machine and one local disk. Network drives are not supported. Operations take milliseconds; if one ran longer than 30 seconds another process could take over, and the original owner would never delete the new owner's lock.
 
 ## 7. Result and error codes
 
@@ -121,8 +124,8 @@ The lock is released in a `finally`, so an error never leaves it held.
 | 2 | Waitlist once when full; no duplicates | Full course returns `WAITLISTED` with position; repeat enroll returns `ALREADY_WAITLISTED`; repeat after enrolled returns `ALREADY_ENROLLED`; state has no duplicate records. |
 | 3 | Drop promotes earliest eligible | Drop with a waitlist promotes the head; promotion order matches join order across several drops. |
 | 4 | Ineligible not enrolled or promoted; policy applied consistently | Ineligible request rejected (P3); a waitlisted learner whose completed courses change to ineligible is removed at promotion and the next learner is promoted (P4, P9); removed learner is no longer waitlisted. |
-| 5 | Invalid and duplicate drops are safe | Drop of never-enrolled, waitlisted-only, and already-dropped learner return `NOT_ENROLLED` with state identical before and after; empty or malformed ID returns `INVALID_REQUEST`; check order of enroll errors; corrupt state file returns `STATE_CORRUPT` and is left untouched. |
-| 6 | Required coverage | Available capacity, full capacity, duplicate requests, FIFO promotion, prerequisite failure, invalid and repeated drops (all above). **Concurrency test:** launch several CLI child processes at once (a mix of enrolls and drops) against one state file, then assert enrolled count never exceeds capacity, no learner appears twice, and the waitlist order is valid. A separate test checks that a fresh lock blocks a second process and a lock older than 30 seconds is taken over. **Persistence test:** state survives a process restart. |
+| 5 | Invalid and duplicate drops are safe | Drop of never-enrolled, waitlisted-only, and already-dropped learner return `NOT_ENROLLED` with state identical before and after; empty or malformed ID returns `INVALID_REQUEST`; check order of enroll errors; every state-file validation rule returns `STATE_CORRUPT` and leaves the file untouched. |
+| 6 | Required coverage | Available capacity, full capacity, duplicate requests, FIFO promotion, prerequisite failure, invalid and repeated drops (all above). **Concurrency test:** launch several CLI child processes at once (a mix of enrolls and drops) against one state file, then assert enrolled count never exceeds capacity, no learner appears twice, and the waitlist order is valid (invariants, not process start order). **Lock tests:** a fresh lock blocks a second process; a stale lock is taken over; a lock replaced during takeover is not deleted; two simultaneous takeovers never overlap. **Persistence test:** state survives a process restart. |
 | 7 | AI use recorded | `PROMPTS.md` entries record prompt, AI summary, accepted/edited/rejected, and verification. |
 
 Unit tests use in-memory fakes for the store and lock. Persistence, lock, and concurrency tests use a temp directory.

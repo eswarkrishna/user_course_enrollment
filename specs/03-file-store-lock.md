@@ -22,13 +22,37 @@ A learner ID is valid when it matches `/^[A-Za-z0-9_-]+$/`. A positive integer i
 9. `enrolled.length` does not exceed the `capacity` in `offering.json` (read during `loadState`). If `offering.json` itself is missing or invalid, that is a plain Error as in `loadOffering`, not `STATE_CORRUPT`.
 Extra unknown fields are ignored. Validation does not check that learner IDs exist in `learners.json` (learner data is re-read and may change; the service handles missing learners at promotion).
 
-`src/store/fileLock.js`: `createFileLock(dataDir, { timeoutMs = 5000, retryMs = 25, staleMs = 30000 })` returns `{ withLock(fn) }`.
-- Lock file: `state.json.lock`, created with `fs.open(path, 'wx')`, containing the process ID and a random token.
-- If creation fails with `EEXIST`: if the file's mtime is older than `staleMs`, delete it and retry immediately; otherwise wait `retryMs` and retry until `timeoutMs`, then throw an error with `code = 'LOCK_TIMEOUT'`, a `path` property (the lock file), and a message naming the lock file.
-- `withLock(fn)` runs `fn`, and in a `finally` deletes the lock file only if it still holds this call's token. Errors from `fn` propagate after release.
+## Lock: `src/store/fileLock.js`
+`createFileLock(dataDir, { timeoutMs = 5000, retryMs = 25, staleMs = 30000, guardStaleMs = 5000, hooks = {} })` returns `{ withLock(fn) }`. `hooks` exists only so tests can pause at exact points (see tests).
+
+### Files
+- Lock file `state.json.lock`, created with `fs.open(path, 'wx')`, content `{ "pid": <number>, "token": "<random>", "createdAt": "<iso>" }`, then closed. Normal owners only create it when it does not exist, so creation is atomic.
+- Guard file `state.json.lock.guard`, created with `wx`. It serializes **stale-lock takeover only** and is held for milliseconds.
+
+### Acquire
+1. Try to create the lock file. Success: the caller owns the lock (remember its own token).
+2. On `EEXIST`, take a **snapshot** of the current lock: `mtimeMs` and exact file content (an empty or unparseable file is allowed and has content `''` or the raw text).
+3. If `now - snapshot.mtimeMs <= staleMs`: not stale. Wait `retryMs` and go back to step 1, until `timeoutMs` has passed, then throw an error with `code = 'LOCK_TIMEOUT'`, a `path` property (the lock file), and a message naming the lock file.
+4. If stale, run the **takeover** below, then go back to step 1 (never assume the lock is free; always compete through the `wx` create).
+
+### Takeover (safe against a replaced lock)
+The danger: between the snapshot and the delete, another process may have removed the stale lock and created a new one, and a blind delete would remove the new owner's live lock. Prevent it with a guard and a re-check:
+1. Call `hooks.afterStaleDetected?.()` (test only).
+2. Acquire the guard file with `wx`, retrying every `retryMs` until `timeoutMs` (then `LOCK_TIMEOUT` naming the guard file). If the guard file is older than `guardStaleMs`, remove it and retry (a process crashed while holding it; this window is milliseconds, so this is best effort).
+3. **Under the guard**, read the lock file again. Delete it only if all are true: the file exists, its `mtimeMs` equals the snapshot's, its content equals the snapshot's content, and it is still older than `staleMs`. Otherwise do nothing (someone else already took over).
+4. Delete with up to 5 retries, 10 ms apart, on `EPERM`, `EBUSY`, or `EACCES` (Windows can briefly refuse a delete while antivirus or another handle touches the file). Ignore `ENOENT`.
+5. Release the guard (delete the guard file) in a `finally`.
+Only one process at a time can be between steps 3 and 4. While the stale lock file exists, nobody can create a new one, so it cannot change between the re-check and the delete.
+
+### Release
+`withLock(fn)` runs `fn`, and in a `finally` reads the lock file and deletes it **only if its content still holds this call's token**. If it holds another token or is absent (the lock was taken over because `fn` ran longer than `staleMs`), leave it alone. Errors from `fn` propagate after release. Delete uses the same retry rule as takeover step 4.
+
+### Stated limits
+- Operations are expected to take milliseconds. If `fn` runs longer than `staleMs`, another process may legitimately take over; the original owner then never deletes the new owner's lock (token check).
+- Works on one machine and one local disk, on Windows and Linux. Network drives are not supported.
 
 ## Non-goals
-No network drives, no cross-machine locking, no caching, no migrations, no automatic repair of a corrupt state file.
+No cross-machine locking, no caching, no migrations, no automatic repair of a corrupt state file, no lock heartbeat.
 
 ## Test cases (write first), temp dir per test via `fs.mkdtemp` (each temp dir also holds a copy of the seed `offering.json`, capacity 2)
 In `test/fileStore.test.js`:
@@ -48,19 +72,24 @@ In `test/fileStore.test.js`:
    - 3 enrolled entries with capacity 2 (rule 9)
 6. `loadLearners` reflects an edit made between two calls (design P9).
 
-In `test/fileLock.test.js`, using small timeouts (`timeoutMs: 200`, `retryMs: 10`, `staleMs: 100`):
+In `test/fileLock.test.js`, using small timeouts (`timeoutMs: 300`, `retryMs: 10`, `staleMs: 100`, `guardStaleMs: 100`):
 7. `withLock` returns `fn`'s result and removes the lock file afterwards.
 8. If `fn` throws, the error propagates and the lock file is removed.
 9. While one `withLock` is running, a second call waits and runs only after the first finishes (record order of start/end).
 10. A fresh lock file created by hand makes `withLock` throw `code === 'LOCK_TIMEOUT'` with `path` set to the lock file.
 11. A lock file whose mtime is set (with `fs.utimes`) to older than `staleMs` is taken over and `withLock` succeeds.
-12. `withLock` does not delete a lock file that now holds a different token.
+12. `withLock` does not delete a lock file that now holds a different token (release check).
+13. **Replaced lock survives takeover:** create a stale lock. Use `hooks.afterStaleDetected` to replace the lock file with a fresh live lock (new content, current mtime) after the snapshot. The takeover must not delete it: the live lock file is still present afterwards with the new content, and `withLock` ends in `LOCK_TIMEOUT`.
+14. **Two takeovers, no overlap:** on one stale lock, start two `withLock` calls at the same time. Both succeed, and their critical sections never overlap (a shared flag is never set when entering).
+15. **Stale guard:** a guard file older than `guardStaleMs` does not block a takeover; a fresh guard file makes a takeover wait and end in `LOCK_TIMEOUT` naming the guard file.
+16. After tests 7, 11, and 14, no `state.json.lock` or `state.json.lock.guard` remains.
+17. Delete retry: with a stubbed `fs.unlink` that fails twice with `EPERM` and then succeeds, release still removes the lock file.
 
 ## Acceptance criteria
-Supports AC 5 and AC 6 (persistence, safe failure, corrupt state never overwritten). Implements design sections 4 and 6.
+Supports AC 5 and AC 6 (persistence, safe failure, corrupt state never overwritten, no lost lock). Implements design sections 4 and 6.
 
 ## Files to touch
 `src/store/fileStore.js`, `src/store/fileLock.js`, `test/fileStore.test.js`, `test/fileLock.test.js`.
 
 ## Definition of done
-All tests pass on Node 20; works with Windows path separators (use `path.join`); no dependencies; every validation rule above has at least one failing-input test.
+All tests pass on Node 20; works with Windows path separators (use `path.join`); no dependencies; every validation rule has a failing-input test; tests 13 and 14 pass 10 times in a row.
