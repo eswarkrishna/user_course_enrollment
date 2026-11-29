@@ -152,3 +152,11 @@ Entries 1-6 were recorded before this format was adopted and keep their original
 - **AI response / summary:** Read "very minimal health" as "very minimal help": a support person can run the project with little help from developers. Added `specs/07-support-runbook.md` with five sub-tasks: (a) plain-language messages for every result code and `--help`; (b) `npm run demo`, a 12-step self-checking walkthrough on a temp copy of the seed data; (c) `npm run smoke`, an install health check with fix hints; (d) `npm run reset`, a guarded state reset (dry run unless `--yes`, refuses if a fresh lock exists); (e) `docs/SUPPORT_RUNBOOK.md` with real example outputs, a result-code table, state-file reading guide, and troubleshooting for `LOCK_TIMEOUT` and `STATE_CORRUPT`. Updated `specs/README.md` (index, build order with 07 before 06, coverage table). Reset is a separate script, not a CLI command, so the service and the design's scope are unchanged.
 - **Disposition:** Edited my own reading of the prompt (typo interpreted) and pending user review.
 - **Verification:** Checked spec 07 against spec 04 (the only CLI output that is not JSON is `--help`, and no-args still returns JSON) and against the design's out-of-scope list. Nothing executable yet.
+
+## 17. 2026-11-29 18:02 UTC
+
+> List all tasks in a tasks.md file in proper order
+
+- **AI response / summary:** Created `tasks.md` at the repo root: Part A (planning and documentation, all done) and Part B (implementation tasks B1-B11 in build order, with 07a-07e as B6-B10 before the README task B11). Each task has an ID, title, spec link, dependencies, a status checkbox, and the acceptance criteria it covers. Added the parallel-work order and a project definition of done.
+- **Disposition:** Pending user review.
+- **Verification:** Checked that every spec section (01-07, including 07a-07e) appears exactly once, that dependencies match `specs/README.md`, and that every acceptance criterion 1-7 is covered by at least one task. Nothing executable yet.
