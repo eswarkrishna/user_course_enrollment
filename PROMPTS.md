@@ -34,3 +34,10 @@ This file records every prompt the user has given for this project, verbatim, in
 > remains waiting, and apply that policy consistently." Dont implement anything yet. Lets see how much is understood about the problem
 
 **Done:** Recorded the problem description. No implementation started; clarifying questions sent to the user.
+
+## 5. 2026-11-29 17:23 UTC
+
+> Here are the answers " 1. ineligible learner needs to be removed and keep position 2. We might come back on this question 3. yes correct. 4. Invalid requests and duplicate drops return clear results without corrupting enrollment, capacity, or waitlist
+> state. 5.Yes, but only for enrolled learners, and a waitlisted learner can't be "dropped". Dropping an enrolled learner frees their seat and promotes the earliest eligible waitlisted learner, all in one locked step. Anyone not enrolled, whether never enrolled or already dropped, gets NOT_ENROLLED and nothing changes. 6. there is no starter project. Build a small in memory command line service. But make sure you persist it in local file system for time being. Language is - NodeJs 7. Yes tests are needed I will share acceptance criteria 8. Seat opening shouldnt trigger promotion as of now." Let me know for further questions.
+
+**Done:** Recorded the answers to the clarifying questions. Still no implementation; follow-up questions pending.
